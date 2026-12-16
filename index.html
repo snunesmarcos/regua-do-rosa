@@ -583,7 +583,7 @@
   <button class="tab-btn active" data-tab="calc">Calculadora</button>
   <button class="tab-btn" data-tab="reserva">Registrar</button>
   <button class="tab-btn" data-tab="mapa">Mapa 🔒</button>
-  <button class="tab-btn" data-tab="lista">Reservas</button>
+  <button class="tab-btn" data-tab="lista">Reservas 🔒</button>
   <button class="tab-btn" data-tab="config">Tarifas 🔒</button>
 </nav>
 
@@ -854,14 +854,19 @@
     </div>
   </section>
 
-  <!-- ABA 4: RESERVAS CONFIRMADAS (CANCELAR OU TROCAR DATA) -->
+  <!-- ABA 4: RESERVAS CONFIRMADAS (BLOQUEADA POR PIN) -->
   <section id="tab-lista" class="panel">
-    <div class="card">
+    <div class="lock-banner" id="lockBannerLista">
+      <span id="lockStatusListaText">🔒 Área restrita à equipe: desbloqueie com o PIN para ver, alterar ou cancelar reservas.</span>
+      <button class="btn btn-primary btn-sm" id="btnToggleLockLista">🔓 Desbloquear (PIN)</button>
+    </div>
+
+    <div class="card" id="listaContentCard" style="display:none;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
         <h2 style="margin:0;">Reservas Registradas (26/27)</h2>
-        <button class="btn btn-outline btn-sm" id="btnLoadReservas">↻ Carregar / Atualizar</button>
+        <button class="btn btn-outline btn-sm" id="btnLoadReservas">↻ Atualizar</button>
       </div>
-      <p class="hint">Gerencie reservas confirmadas e pré-reservas. Cancelamentos e trocas de data exigem o PIN da equipe e atualizam <strong>Reservas 26/27</strong>, <strong>Reservas_App</strong> e o <strong>Mapa</strong>.</p>
+      <p class="hint">Gerencie reservas confirmadas e pré-reservas. Alterações e cancelamentos atualizam <strong>Reservas 26/27</strong>, <strong>Reservas_App</strong> e o <strong>Mapa</strong>.</p>
 
       <div class="filter-bar" id="resFilterBar">
         <button class="pill active" data-filter="ativas">Ativas</button>
@@ -872,7 +877,7 @@
       </div>
 
       <div id="reservasListContainer">
-        <p class="hint" style="text-align:center;padding:1.2rem 0;">Toque em <strong>Carregar / Atualizar</strong> e informe o PIN da equipe para visualizar e gerenciar as reservas.</p>
+        <p class="hint" style="text-align:center;padding:1.2rem 0;">Carregando reservas...</p>
       </div>
     </div>
   </section>
@@ -1087,6 +1092,7 @@ let calcMode = 'padrao';
 let lastCalc = null;
 let lastReservaId = '';
 let isConfigUnlocked = false;
+let isListaUnlocked = false;
 
 // Estado do Mapa e Lista de Reservas
 let mapaYear = new Date().getFullYear();
@@ -1540,7 +1546,48 @@ function renderReservasList() {
   }).join('');
 }
 
+function applyListaLockState() {
+  const banner = document.getElementById('lockBannerLista');
+  const statusText = document.getElementById('lockStatusListaText');
+  const btn = document.getElementById('btnToggleLockLista');
+  const card = document.getElementById('listaContentCard');
+
+  banner.classList.toggle('unlocked', isListaUnlocked);
+  statusText.textContent = isListaUnlocked
+    ? '🔓 Acesso liberado para a equipe. Clique em "Bloquear" ao terminar.'
+    : '🔒 Área restrita à equipe: desbloqueie com o PIN para ver, alterar ou cancelar reservas.';
+  btn.textContent = isListaUnlocked ? '🔒 Bloquear' : '🔓 Desbloquear (PIN)';
+  card.style.display = isListaUnlocked ? 'block' : 'none';
+
+  if (!isListaUnlocked) {
+    document.getElementById('reservasListContainer').innerHTML = '';
+  }
+}
+
+async function toggleListaLock() {
+  if (isListaUnlocked) {
+    isListaUnlocked = false;
+    applyListaLockState();
+    showToast('Aba Reservas bloqueada.');
+    return;
+  }
+  const typed = prompt('Digite o PIN da equipe (Mônica, Felipe e Marcos):');
+  if (!typed || !typed.trim()) return;
+  showToast('Verificando PIN...');
+  const ok = await verifyPinWithServer(typed.trim());
+  if (ok) {
+    config.pin = typed.trim();
+    saveConfigLocal();
+    isListaUnlocked = true;
+    applyListaLockState();
+    await loadReservasList(false);
+  } else {
+    showToast('PIN incorreto! Acesso bloqueado.');
+  }
+}
+
 window.openEditModal = function(idx) {
+  if (!isListaUnlocked) { showToast('Desbloqueie a aba Reservas com o PIN primeiro.'); return; }
   editingReserva = fullReservas[idx];
   if (!editingReserva) return;
   document.getElementById('editModalGuest').textContent = `${editingReserva.hospede} (atual: ${fmtDateBR(editingReserva.checkin)} a ${fmtDateBR(editingReserva.checkout)})`;
@@ -1597,6 +1644,7 @@ async function confirmarEdicaoReserva() {
 }
 
 window.cancelarReserva = async function(idx) {
+  if (!isListaUnlocked) { showToast('Desbloqueie a aba Reservas com o PIN primeiro.'); return; }
   const r = fullReservas[idx];
   if (!r) return;
   const motivo = prompt(`Cancelar a reserva de ${r.hospede} (${fmtDateBR(r.checkin)} a ${fmtDateBR(r.checkout)})?\n\nInforme o motivo (opcional):`, 'Solicitado pelo hóspede');
@@ -1767,6 +1815,7 @@ window.removeSeason = function(idx) {
   readConfigFromUI();
   config.seasons.splice(idx, 1);
   renderConfigUI();
+  applyListaLockState();
   calculate();
 };
 
@@ -2217,7 +2266,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if (name === 'mapa') loadMapaData();
-  if (name === 'lista' && config.pin && !fullReservas.length) loadReservasList(false);
+  if (name === 'lista' && isListaUnlocked && !fullReservas.length) loadReservasList(false);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2269,6 +2318,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnPushSheet').addEventListener('click', pushToSheet);
   document.getElementById('btnFormatSheets').addEventListener('click', formatSheetsNow);
   document.getElementById('btnToggleLock').addEventListener('click', toggleConfigLock);
+  document.getElementById('btnToggleLockLista').addEventListener('click', toggleListaLock);
 
   // Mapa navigation
   document.getElementById('btnMapaPrev').addEventListener('click', () => {
