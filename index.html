@@ -139,7 +139,7 @@
       color: var(--muted);
       margin-bottom: 0.25rem;
     }
-    input[type="text"], input[type="date"], input[type="number"], input[type="tel"], input[type="url"], select, textarea {
+    input[type="text"], input[type="date"], input[type="number"], input[type="tel"], input[type="url"], input[type="password"], select, textarea {
       width: 100%;
       padding: 0.6rem 0.65rem;
       border: 1px solid var(--border);
@@ -571,6 +571,10 @@
       <p class="hint">Cole o link do Web App (Apps Script) para puxar tarifas atualizadas e gravar reservas direto na planilha.</p>
       <label for="cfgScriptUrl">URL do Apps Script</label>
       <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <div style="margin-top:0.65rem;">
+        <label for="cfgPin">PIN da equipe (salvo só neste celular)</label>
+        <input type="password" id="cfgPin" inputmode="numeric" placeholder="Digite o PIN para gravar reservas/tarifas">
+      </div>
       <div class="btn-row">
         <button class="btn btn-outline" id="btnPullSheet">↓ Puxar da Planilha</button>
         <button class="btn btn-primary" id="btnPushSheet">↑ Publicar na Planilha</button>
@@ -692,6 +696,7 @@ function loadConfig() {
     const parsed = JSON.parse(raw);
     return {
       scriptUrl: parsed.scriptUrl || '',
+      pin: parsed.pin || '',
       fees: { ...DEFAULT_CONFIG.fees, ...(parsed.fees || {}) },
       seasons: Array.isArray(parsed.seasons) && parsed.seasons.length ? parsed.seasons : structuredClone(DEFAULT_CONFIG.seasons),
       specials: Array.isArray(parsed.specials) ? parsed.specials : structuredClone(DEFAULT_CONFIG.specials)
@@ -915,6 +920,7 @@ function fillReservaFromCalc() {
 
 function renderConfigUI() {
   document.getElementById('cfgScriptUrl').value = config.scriptUrl || '';
+  document.getElementById('cfgPin').value = config.pin || '';
   document.getElementById('cfgInclusos').value = config.fees.inclusos;
   document.getElementById('cfgExtra').value = config.fees.extra;
   document.getElementById('cfgLimpeza').value = config.fees.limpeza;
@@ -952,6 +958,7 @@ function renderConfigUI() {
 
 function readConfigFromUI() {
   config.scriptUrl = document.getElementById('cfgScriptUrl').value.trim();
+  config.pin = document.getElementById('cfgPin').value.trim();
   config.fees = {
     inclusos: Number(document.getElementById('cfgInclusos').value) || 2,
     extra: Number(document.getElementById('cfgExtra').value) || 0,
@@ -994,7 +1001,7 @@ async function pullFromSheet() {
     const res = await fetch(url + '?action=get_config');
     const data = await res.json();
     if (data && data.ok && data.config) {
-      config = { ...data.config, scriptUrl: url };
+      config = { ...data.config, scriptUrl: url, pin: config.pin || '' };
       saveConfigLocal();
       renderConfigUI();
       calculate();
@@ -1007,20 +1014,42 @@ async function pullFromSheet() {
   }
 }
 
+function ensurePin() {
+  if (config.pin) return config.pin;
+  const typed = prompt('Digite o PIN da equipe (Mônica, Felipe e Marcos):');
+  if (!typed || !typed.trim()) return '';
+  config.pin = typed.trim();
+  saveConfigLocal();
+  const pinEl = document.getElementById('cfgPin');
+  if (pinEl) pinEl.value = config.pin;
+  return config.pin;
+}
+
 async function pushToSheet() {
   readConfigFromUI();
   saveConfigLocal();
   if (!config.scriptUrl) { showToast('Cole a URL do Apps Script primeiro.'); return; }
+  const pin = ensurePin();
+  if (!pin) { showToast('PIN obrigatório para publicar.'); return; }
   showToast('Publicando tarifas na planilha...');
   try {
+    const { pin: _omitPin, ...cleanConfig } = config;
     const res = await fetch(config.scriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'save_config', config })
+      body: JSON.stringify({ action: 'save_config', pin, config: cleanConfig })
     });
     const data = await res.json();
-    if (data && data.ok) showToast('Tarifas publicadas! A equipe já pode sincronizar.');
-    else showToast('Erro ao salvar na planilha.');
+    if (data && data.ok) {
+      showToast('Tarifas publicadas! A equipe já pode sincronizar.');
+    } else if (data && data.error === 'PIN_INVALIDO') {
+      config.pin = '';
+      saveConfigLocal();
+      document.getElementById('cfgPin').value = '';
+      showToast('PIN incorreto! Tente novamente.');
+    } else {
+      showToast('Erro ao salvar na planilha.');
+    }
   } catch (e) {
     showToast('Erro de conexão ao publicar.');
   }
@@ -1031,9 +1060,12 @@ async function enviarReserva() {
   const nome = document.getElementById('resNome').value.trim();
   if (!nome) { showToast('Informe o nome do hóspede.'); return; }
   if (!config.scriptUrl) { showToast('Configure a URL do Apps Script na aba Tarifas.'); return; }
+  const pin = ensurePin();
+  if (!pin) { showToast('PIN obrigatório para registrar reserva.'); return; }
 
   const payload = {
     action: 'add_reserva',
+    pin,
     reserva: {
       hospede: nome,
       contato: document.getElementById('resContato').value.trim(),
@@ -1066,6 +1098,11 @@ async function enviarReserva() {
       document.getElementById('resNome').value = '';
       document.getElementById('resContato').value = '';
       document.getElementById('resObs').value = '';
+    } else if (data && data.error === 'PIN_INVALIDO') {
+      config.pin = '';
+      saveConfigLocal();
+      document.getElementById('cfgPin').value = '';
+      showToast('PIN incorreto! Tente novamente.');
     } else {
       showToast('Erro ao registrar reserva.');
     }
@@ -1144,8 +1181,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnResetDefault').addEventListener('click', () => {
     if (!confirm('Restaurar todas as tarifas para o padrão inicial?')) return;
     const url = config.scriptUrl;
+    const savedPin = config.pin || '';
     config = structuredClone(DEFAULT_CONFIG);
     config.scriptUrl = url;
+    config.pin = savedPin;
     saveConfigLocal();
     renderConfigUI();
     calculate();
