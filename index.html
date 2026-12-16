@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Régua do Rosa">
   <meta name="theme-color" content="#0f766e">
   <title>Régua do Rosa — Residencial Pérola do Rosa</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root {
       --bg: #f3f6f8;
@@ -36,7 +37,7 @@
     header {
       background: var(--accent);
       color: #fff;
-      padding: 1.1rem 1rem 0.9rem;
+      padding: 1.05rem 1rem 0.9rem;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -63,7 +64,7 @@
     .sync-badge {
       font-size: 0.72rem;
       background: rgba(255,255,255,0.18);
-      padding: 0.3rem 0.6rem;
+      padding: 0.35rem 0.65rem;
       border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.28);
       color: #fff;
@@ -114,11 +115,6 @@
       font-size: 1.05rem;
       color: var(--accent);
     }
-    .card h3 {
-      margin: 1rem 0 0.5rem;
-      font-size: 0.95rem;
-      color: var(--text);
-    }
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -139,15 +135,20 @@
       color: var(--muted);
       margin-bottom: 0.25rem;
     }
-    input[type="text"], input[type="date"], input[type="number"], input[type="tel"], input[type="url"], input[type="password"], select, textarea {
+    input[type="text"], input[type="date"], input[type="number"], input[type="tel"], input[type="email"], input[type="url"], input[type="password"], select, textarea {
       width: 100%;
       padding: 0.6rem 0.65rem;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       color: var(--text);
       background: #fff;
       font-family: inherit;
+    }
+    input:disabled, select:disabled, textarea:disabled {
+      background: #f1f5f9;
+      color: #64748b;
+      cursor: not-allowed;
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
@@ -232,6 +233,26 @@
       margin-bottom: 0.85rem;
       display: none;
     }
+    .lock-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius);
+      margin-bottom: 0.85rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .lock-banner.unlocked {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -284,18 +305,24 @@
       align-items: center;
       gap: 0.4rem;
       width: 100%;
-      padding: 0.78rem 1rem;
+      padding: 0.78rem 0.9rem;
       border: none;
       border-radius: 10px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s;
     }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-wa { background: #16a34a; color: #fff; }
-    .btn-wa:hover { background: #15803d; }
+    .btn-wa:hover:not(:disabled) { background: #15803d; }
+    .btn-pdf { background: #1e3a5f; color: #fff; }
+    .btn-pdf:hover:not(:disabled) { background: #152b47; }
     .btn-outline {
       background: #fff;
       color: var(--accent);
@@ -303,7 +330,7 @@
     }
     .btn-sm {
       width: auto;
-      padding: 0.4rem 0.7rem;
+      padding: 0.42rem 0.75rem;
       font-size: 0.8rem;
       border-radius: 7px;
     }
@@ -361,6 +388,10 @@
       color: var(--accent);
       padding: 0.25rem 0;
     }
+    .edit-only { display: none; }
+    .is-unlocked .edit-only { display: inline-flex; }
+    .is-unlocked .edit-only-grid { display: grid; }
+    .edit-only-grid { display: none; }
   </style>
 </head>
 <body>
@@ -369,7 +400,17 @@
   <div class="header-inner">
     <div>
       <h1>Régua do Rosa</h1>
-      <div class="sub">Residencial Pérola do Rosa · Praia do Rosa, SC</div>
+      <div class="sub" style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">
+        <span>Residencial Pérola do Rosa ·</span>
+        <span style="display:inline-flex;align-items:center;gap:0.2rem;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+          </svg>
+          @peroladorosa
+        </span>
+      </div>
     </div>
     <button class="sync-badge" id="btnSyncTop" title="Atualizar tarifas da planilha">↻ Sincronizar</button>
   </div>
@@ -377,8 +418,8 @@
 
 <nav class="tabs">
   <button class="tab-btn active" data-tab="calc">Calculadora</button>
-  <button class="tab-btn" data-tab="reserva">Registrar</button>
-  <button class="tab-btn" data-tab="config">Tarifas</button>
+  <button class="tab-btn" data-tab="reserva">Registrar & PDF</button>
+  <button class="tab-btn" data-tab="config">Tarifas 🔒</button>
 </nav>
 
 <main>
@@ -415,7 +456,7 @@
           <select id="cabanaCalc">
             <option value="Rosa Norte">Rosa Norte</option>
             <option value="Lagoa do Meio">Lagoa do Meio</option>
-            <option value="Ambas (2 cabanas)">Ambas (2 cabanas)</option>
+            <option value="Rosa Norte + Lagoa do Meio">Rosa Norte + Lagoa do Meio (2 cabanas)</option>
           </select>
         </div>
       </div>
@@ -452,7 +493,7 @@
 
       <div class="btn-row">
         <button class="btn btn-wa" id="btnCopyWa">Copiar p/ WhatsApp</button>
-        <button class="btn btn-primary" id="btnGoReserva">Registrar reserva →</button>
+        <button class="btn btn-primary" id="btnGoReserva">Registrar / PDF →</button>
       </div>
     </div>
 
@@ -471,21 +512,41 @@
     </div>
   </section>
 
-  <!-- ABA 2: REGISTRAR RESERVA -->
+  <!-- ABA 2: REGISTRAR RESERVA & GERAR PDF -->
   <section id="tab-reserva" class="panel">
     <div class="card">
-      <h2>Registrar reserva na planilha</h2>
-      <p class="hint">Datas, hóspedes, pet e valor vêm do cálculo. Ajuste o total se fechou outro valor.</p>
+      <h2>Registrar reserva e gerar PDF</h2>
+      <p class="hint">Os dados abaixo alimentam a planilha (aba Reservas + banco de dados de Hóspedes) e geram o comprovante em PDF para enviar no WhatsApp.</p>
 
       <div class="grid-2">
         <div>
-          <label for="resNome">Nome do hóspede *</label>
+          <label for="resNome">Hóspede responsável *</label>
           <input type="text" id="resNome" placeholder="Ex.: João Silva">
         </div>
         <div>
-          <label for="resContato">Contato (WhatsApp)</label>
+          <label for="resContato">WhatsApp / Telefone *</label>
           <input type="tel" id="resContato" placeholder="(48) 99999-9999">
         </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:0.65rem;">
+        <div>
+          <label for="resDoc">Documento (CPF/RG)</label>
+          <input type="text" id="resDoc" placeholder="000.000.000-00">
+        </div>
+        <div>
+          <label for="resEmail">E-mail</label>
+          <input type="email" id="resEmail" placeholder="hospede@email.com">
+        </div>
+        <div>
+          <label for="resCidade">Cidade / UF</label>
+          <input type="text" id="resCidade" placeholder="Porto Alegre / RS">
+        </div>
+      </div>
+
+      <div style="margin-top:0.65rem;">
+        <label for="resAcompanhantes">Demais hóspedes / acompanhantes (opcional)</label>
+        <input type="text" id="resAcompanhantes" placeholder="Ex.: Maria Silva, Pedro (7 anos)">
       </div>
 
       <div class="grid-2" style="margin-top:0.65rem;">
@@ -494,7 +555,7 @@
           <select id="resCabana">
             <option value="Rosa Norte">Rosa Norte</option>
             <option value="Lagoa do Meio">Lagoa do Meio</option>
-            <option value="Ambas (Fecha a Pérola)">Ambas (Fecha a Pérola)</option>
+            <option value="Rosa Norte + Lagoa do Meio">Rosa Norte + Lagoa do Meio (Ambas)</option>
           </select>
         </div>
         <div>
@@ -532,12 +593,22 @@
           <input type="number" id="resTotal" step="10">
         </div>
         <div>
-          <label for="resSinal">Depósito / Sinal (R$)</label>
+          <label for="resSinal">Já recebido / Sinal (R$)</label>
           <input type="number" id="resSinal" step="10">
         </div>
       </div>
 
-      <div class="grid-2" style="margin-top:0.65rem;">
+      <div class="grid-3" style="margin-top:0.65rem;">
+        <div>
+          <label for="resPgto">Forma de pagamento</label>
+          <select id="resPgto">
+            <option value="Pix">Pix</option>
+            <option value="Cartão de crédito">Cartão de crédito</option>
+            <option value="Transferência">Transferência</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Plataforma (Airbnb/Booking)">Plataforma</option>
+          </select>
+        </div>
         <div>
           <label for="resQuem">Quem atendeu</label>
           <select id="resQuem">
@@ -551,33 +622,62 @@
           <select id="resStatus">
             <option value="Pré-reserva">Pré-reserva</option>
             <option value="Confirmado">Confirmado</option>
+            <option value="Pago">Pago</option>
           </select>
         </div>
       </div>
 
       <div style="margin-top:0.65rem;">
-        <label for="resObs">Observações</label>
-        <textarea id="resObs" rows="2" placeholder="Ex.: Sinal previsto para sexta, pediu berço..."></textarea>
+        <label for="resObs">Observações da reserva</label>
+        <textarea id="resObs" rows="2" placeholder="Ex.: Sinal de 50% via Pix, restante no check-in..."></textarea>
       </div>
 
-      <button class="btn btn-primary" id="btnEnviarReserva" style="margin-top:0.9rem;">Enviar para a Planilha</button>
+      <div class="btn-row" style="margin-top:0.9rem;">
+        <button class="btn btn-primary" id="btnEnviarReserva">💾 Salvar na Planilha</button>
+        <button class="btn btn-pdf" id="btnGerarPdf">📄 Gerar PDF / WhatsApp</button>
+      </div>
     </div>
   </section>
 
-  <!-- ABA 3: TARIFAS E CONFIGURAÇÃO -->
+  <!-- ABA 3: TARIFAS E CONFIGURAÇÃO (BLOQUEADA POR PIN) -->
   <section id="tab-config" class="panel">
+    <div class="lock-banner" id="lockBanner">
+      <span id="lockStatusText">🔒 Modo leitura: desbloqueie com o PIN da equipe para editar tarifas.</span>
+      <button class="btn btn-primary btn-sm" id="btnToggleLock">🔓 Desbloquear (PIN)</button>
+    </div>
+
+    <div class="card">
+      <h2>Dados do Residencial (no cabeçalho do PDF)</h2>
+      <div class="grid-2">
+        <div>
+          <label for="cfgInsta" style="display:inline-flex;align-items:center;gap:0.3rem;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            Instagram
+          </label>
+          <input type="text" id="cfgInsta" placeholder="@peroladorosa" class="lockable">
+        </div>
+        <div>
+          <label for="cfgWhats">WhatsApp</label>
+          <input type="tel" id="cfgWhats" placeholder="(48) 9 9222-4410" class="lockable">
+        </div>
+      </div>
+      <div style="margin-top:0.6rem;">
+        <label for="cfgEndereco">Endereço</label>
+        <input type="text" id="cfgEndereco" placeholder="Rua 41212, SN · Praia do Rosa, Imbituba – SC" class="lockable">
+      </div>
+    </div>
+
     <div class="card">
       <h2>Conexão com o Google Sheets</h2>
-      <p class="hint">Cole o link do Web App (Apps Script) para puxar tarifas atualizadas e gravar reservas direto na planilha.</p>
       <label for="cfgScriptUrl">URL do Apps Script</label>
-      <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
-      <div style="margin-top:0.65rem;">
-        <label for="cfgPin">PIN da equipe (salvo só neste celular)</label>
-        <input type="password" id="cfgPin" inputmode="numeric" placeholder="Digite o PIN para gravar reservas/tarifas">
-      </div>
+      <input type="url" id="cfgScriptUrl" class="lockable">
       <div class="btn-row">
         <button class="btn btn-outline" id="btnPullSheet">↓ Puxar da Planilha</button>
-        <button class="btn btn-primary" id="btnPushSheet">↑ Publicar na Planilha</button>
+        <button class="btn btn-primary edit-only" id="btnPushSheet">↑ Publicar na Planilha</button>
       </div>
     </div>
 
@@ -586,27 +686,27 @@
       <div class="grid-2">
         <div>
           <label for="cfgInclusos">Hóspedes inclusos (base)</label>
-          <input type="number" id="cfgInclusos" min="1" max="6">
+          <input type="number" id="cfgInclusos" min="1" max="6" class="lockable">
         </div>
         <div>
           <label for="cfgExtra">Hóspede extra / noite (R$)</label>
-          <input type="number" id="cfgExtra" min="0" step="10">
+          <input type="number" id="cfgExtra" min="0" step="10" class="lockable">
         </div>
         <div>
           <label for="cfgLimpeza">Taxa limpeza / estadia (R$)</label>
-          <input type="number" id="cfgLimpeza" min="0" step="10">
+          <input type="number" id="cfgLimpeza" min="0" step="10" class="lockable">
         </div>
         <div>
           <label for="cfgPet">Taxa pet / estadia (R$)</label>
-          <input type="number" id="cfgPet" min="0" step="10">
+          <input type="number" id="cfgPet" min="0" step="10" class="lockable">
         </div>
         <div>
           <label for="cfgAmigo">Desconto amigo (%)</label>
-          <input type="number" id="cfgAmigo" min="0" max="50">
+          <input type="number" id="cfgAmigo" min="0" max="50" class="lockable">
         </div>
         <div>
           <label for="cfgSinal">Sinal / depósito (%)</label>
-          <input type="number" id="cfgSinal" min="0" max="100">
+          <input type="number" id="cfgSinal" min="0" max="100" class="lockable">
         </div>
       </div>
     </div>
@@ -614,7 +714,7 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 style="margin:0;">Temporadas (todo ano)</h2>
-        <button class="btn btn-outline btn-sm" id="btnAddSeason">+ Temporada</button>
+        <button class="btn btn-outline btn-sm edit-only" id="btnAddSeason">+ Temporada</button>
       </div>
       <p class="hint">Fim de semana = noites de sexta e sábado. "Cab. 6p" = diária fechada para até 6 hóspedes.</p>
       <div class="table-wrap">
@@ -630,7 +730,7 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 style="margin:0;">Datas especiais (feriados)</h2>
-        <button class="btn btn-outline btn-sm" id="btnAddSpecial">+ Data</button>
+        <button class="btn btn-outline btn-sm edit-only" id="btnAddSpecial">+ Data</button>
       </div>
       <div class="table-wrap">
         <table class="cfg-table">
@@ -642,7 +742,7 @@
       </div>
     </div>
 
-    <div class="btn-row">
+    <div class="btn-row edit-only-grid">
       <button class="btn btn-primary" id="btnSaveLocal">Salvar neste aparelho</button>
       <button class="btn btn-danger" id="btnResetDefault">Restaurar padrão</button>
     </div>
@@ -652,10 +752,17 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = 'regua_do_rosa_config_v1';
+const STORAGE_KEY = 'regua_do_rosa_config_v2';
+const LOGO_PEROLA_DATA_URI = 'data:image/png;base64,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';
 
 const DEFAULT_CONFIG = {
   scriptUrl: 'https://script.google.com/macros/s/AKfycbxM9o6UWeaybpWEGE0N-GymCMDmKWAhk4aoRFUXzQobBl-Nu2wE2_UWYDnVoqOYBZ4/exec',
+  business: {
+    nome: 'Residencial Pérola do Rosa',
+    instagram: '@peroladorosa',
+    whatsapp: '(48) 9 9222-4410',
+    endereco: 'Rua 41212, SN · Praia do Rosa, Imbituba – SC'
+  },
   fees: {
     inclusos: 2,
     extra: 100,
@@ -686,8 +793,24 @@ const DEFAULT_CONFIG = {
 };
 
 let config = loadConfig();
-let calcMode = 'padrao'; // 'padrao' | 'completa'
+let calcMode = 'padrao';
 let lastCalc = null;
+let lastReservaId = '';
+let isConfigUnlocked = false;
+
+function normalizeBusiness(b) {
+  const src = b || {};
+  const oldDefaultAddr = 'Praia do Rosa · Imbituba – Santa Catarina – Brasil';
+  const endereco = (!src.endereco || src.endereco === oldDefaultAddr)
+    ? DEFAULT_CONFIG.business.endereco
+    : src.endereco;
+  return {
+    nome: 'Residencial Pérola do Rosa',
+    instagram: src.instagram || DEFAULT_CONFIG.business.instagram,
+    whatsapp: src.whatsapp || DEFAULT_CONFIG.business.whatsapp,
+    endereco
+  };
+}
 
 function loadConfig() {
   try {
@@ -695,8 +818,9 @@ function loadConfig() {
     if (!raw) return structuredClone(DEFAULT_CONFIG);
     const parsed = JSON.parse(raw);
     return {
-      scriptUrl: parsed.scriptUrl || '',
+      scriptUrl: parsed.scriptUrl || DEFAULT_CONFIG.scriptUrl,
       pin: parsed.pin || '',
+      business: normalizeBusiness(parsed.business),
       fees: { ...DEFAULT_CONFIG.fees, ...(parsed.fees || {}) },
       seasons: Array.isArray(parsed.seasons) && parsed.seasons.length ? parsed.seasons : structuredClone(DEFAULT_CONFIG.seasons),
       specials: Array.isArray(parsed.specials) ? parsed.specials : structuredClone(DEFAULT_CONFIG.specials)
@@ -714,11 +838,14 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
+  setTimeout(() => t.classList.remove('show'), 3000);
 }
 
 function fmtBRL(v) {
-  return 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtBRLInt(v) {
+  return 'R$ ' + Math.round(v || 0).toLocaleString('pt-BR');
 }
 
 function toISO(d) {
@@ -734,8 +861,18 @@ function parseISO(str) {
 }
 
 function fmtDateBR(str) {
+  if (!str) return '';
   const [y, m, d] = str.split('-');
   return `${d}/${m}/${y}`;
+}
+
+function genReservaCode() {
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const rnd = String(Math.floor(1000 + Math.random() * 9000));
+  return `PR-${yy}${mm}${dd}-${rnd}`;
 }
 
 const DIAS_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -748,7 +885,7 @@ function inMMDD(mmdd, start, end) {
 function getNightRate(dateObj) {
   const iso = toISO(dateObj);
   const mmdd = iso.slice(5);
-  const dow = dateObj.getDay(); // 5=Sex, 6=Sab
+  const dow = dateObj.getDay();
   const isFds = (dow === 5 || dow === 6);
 
   for (const sp of config.specials) {
@@ -780,7 +917,7 @@ function calculate() {
   const outStr = document.getElementById('checkout').value;
   const hospedes = Math.max(1, parseInt(document.getElementById('hospedes').value || '1', 10));
   const cabanaSel = document.getElementById('cabanaCalc').value;
-  const qtdCabanas = cabanaSel.startsWith('Ambas') ? 2 : 1;
+  const qtdCabanas = cabanaSel.includes('+') ? 2 : 1;
   const hasPet = document.getElementById('chkPet').checked;
   const isAmigo = document.getElementById('chkAmigo').checked;
 
@@ -824,7 +961,6 @@ function calculate() {
     warnBox.style.display = 'none';
   }
 
-  // Hóspedes extras
   const inclusosBase = calcMode === 'completa' ? (6 * qtdCabanas) : (Number(config.fees.inclusos) * qtdCabanas);
   const qtdExtras = Math.max(0, hospedes - inclusosBase);
   const totalExtras = qtdExtras * Number(config.fees.extra) * noites;
@@ -841,42 +977,36 @@ function calculate() {
   const porPessoaTotal = total / hospedes;
   const porPessoaNoite = porPessoaTotal / noites;
 
-  document.getElementById('kpiTotal').textContent = fmtBRL(total);
+  document.getElementById('kpiTotal').textContent = fmtBRLInt(total);
   document.getElementById('kpiNoites').textContent = noites;
-  document.getElementById('kpiMediaNoite').textContent = fmtBRL(mediaNoite);
-  document.getElementById('kpiPorPessoaNoite').textContent = fmtBRL(porPessoaNoite);
-  document.getElementById('kpiPorPessoaTotal').textContent = fmtBRL(porPessoaTotal);
+  document.getElementById('kpiMediaNoite').textContent = fmtBRLInt(mediaNoite);
+  document.getElementById('kpiPorPessoaNoite').textContent = fmtBRLInt(porPessoaNoite);
+  document.getElementById('kpiPorPessoaTotal').textContent = fmtBRLInt(porPessoaTotal);
 
   let bHtml = `
-    <div class="b-row"><span>Diárias (${noites}x · ${qtdCabanas === 2 ? '2 cabanas' : cabanaSel})</span><span>${fmtBRL(somaDiarias)}</span></div>
+    <div class="b-row"><span>Diárias (${noites}x · ${cabanaSel})</span><span>${fmtBRLInt(somaDiarias)}</span></div>
   `;
-  if (qtdExtras > 0) {
-    bHtml += `<div class="b-row"><span>Hóspedes extras (${qtdExtras} × ${noites} noites)</span><span>${fmtBRL(totalExtras)}</span></div>`;
-  }
-  if (taxaLimpeza > 0) {
-    bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRL(taxaLimpeza)}</span></div>`;
-  }
-  if (taxaPet > 0) {
-    bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRL(taxaPet)}</span></div>`;
-  }
-  if (desconto > 0) {
-    bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRL(desconto)}</span></div>`;
-  }
+  if (qtdExtras > 0) bHtml += `<div class="b-row"><span>Hóspedes extras (${qtdExtras} × ${noites} noites)</span><span>${fmtBRLInt(totalExtras)}</span></div>`;
+  if (taxaLimpeza > 0) bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRLInt(taxaLimpeza)}</span></div>`;
+  if (taxaPet > 0) bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRLInt(taxaPet)}</span></div>`;
+  if (desconto > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRLInt(desconto)}</span></div>`;
   bHtml += `
-    <div class="b-row total"><span>Total da estadia</span><span>${fmtBRL(total)}</span></div>
-    <div class="b-row" style="color:var(--accent);font-weight:700;"><span>Sinal (${config.fees.sinalPct}% na reserva)</span><span>${fmtBRL(sinal)}</span></div>
+    <div class="b-row total"><span>Total da estadia</span><span>${fmtBRLInt(total)}</span></div>
+    <div class="b-row" style="color:var(--accent);font-weight:700;"><span>Sinal (${config.fees.sinalPct}% na reserva)</span><span>${fmtBRLInt(sinal)}</span></div>
   `;
   document.getElementById('breakdown').innerHTML = bHtml;
 
   tbody.innerHTML = rows.map(r => `
-    <tr><td>${r.data}</td><td>${r.dia}</td><td>${r.temp}</td><td>${fmtBRL(r.val)}</td></tr>
+    <tr><td>${r.data}</td><td>${r.dia}</td><td>${r.temp}</td><td>${fmtBRLInt(r.val)}</td></tr>
   `).join('');
 
   lastCalc = {
-    inStr, outStr, noites, hospedes, cabanaSel, hasPet, isAmigo,
+    inStr, outStr, noites, hospedes, cabanaSel, qtdCabanas, hasPet, isAmigo,
+    somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto,
     total: Math.round(total), sinal: Math.round(sinal),
     porPessoaNoite: Math.round(porPessoaNoite),
-    porPessoaTotal: Math.round(porPessoaTotal)
+    porPessoaTotal: Math.round(porPessoaTotal),
+    dailyRows: rows
   };
 }
 
@@ -891,12 +1021,12 @@ function copyWhatsApp() {
     ``,
     `• *Check-in:* ${fmtDateBR(c.inStr)}`,
     `• *Check-out:* ${fmtDateBR(c.outStr)} (${c.noites} ${c.noites === 1 ? 'noite' : 'noites'})`,
-    `• *Acomodação:* ${c.cabanaSel}`,
+    `• *Cabana:* ${c.cabanaSel}`,
     `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'pessoa' : 'pessoas'}${petTxt}`,
     ``,
-    `• *Valor total:* ${fmtBRL(c.total)}`,
-    `• *Média por pessoa:* ${fmtBRL(c.porPessoaNoite)}/noite (${fmtBRL(c.porPessoaTotal)} no período)`,
-    `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRL(c.sinal)}`,
+    `• *Valor total:* ${fmtBRLInt(c.total)}`,
+    `• *Média por pessoa:* ${fmtBRLInt(c.porPessoaNoite)}/noite (${fmtBRLInt(c.porPessoaTotal)} no período)`,
+    `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRLInt(c.sinal)}`,
     ``,
     `Qualquer dúvida estamos à disposição!`
   ].join('\n');
@@ -910,7 +1040,8 @@ function copyWhatsApp() {
 
 function fillReservaFromCalc() {
   if (!lastCalc) return;
-  document.getElementById('resCabana').value = lastCalc.cabanaSel.startsWith('Ambas') ? 'Ambas (Fecha a Pérola)' : lastCalc.cabanaSel;
+  lastReservaId = genReservaCode();
+  document.getElementById('resCabana').value = lastCalc.cabanaSel;
   document.getElementById('resAdultos').value = lastCalc.hospedes;
   document.getElementById('resPet').value = lastCalc.hasPet ? 'Sim' : 'Não';
   document.getElementById('resTotal').value = lastCalc.total;
@@ -918,9 +1049,71 @@ function fillReservaFromCalc() {
   switchTab('reserva');
 }
 
+function applyLockState() {
+  const tab = document.getElementById('tab-config');
+  const banner = document.getElementById('lockBanner');
+  const statusText = document.getElementById('lockStatusText');
+  const btn = document.getElementById('btnToggleLock');
+
+  tab.classList.toggle('is-unlocked', isConfigUnlocked);
+  banner.classList.toggle('unlocked', isConfigUnlocked);
+  statusText.textContent = isConfigUnlocked
+    ? '🔓 Edição liberada para a equipe. Lembre-se de clicar em "Publicar na Planilha".'
+    : '🔒 Modo leitura: desbloqueie com o PIN da equipe para editar tarifas.';
+  btn.textContent = isConfigUnlocked ? '🔒 Bloquear' : '🔓 Desbloquear (PIN)';
+
+  document.querySelectorAll('#tab-config .lockable, #tab-config .cfg-table input').forEach(el => {
+    el.disabled = !isConfigUnlocked;
+  });
+  document.querySelectorAll('#tab-config .cfg-del-btn').forEach(el => {
+    el.style.display = isConfigUnlocked ? 'inline-flex' : 'none';
+  });
+}
+
+async function verifyPinWithServer(pin) {
+  if (!config.scriptUrl) return true;
+  try {
+    const res = await fetch(config.scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'verify_pin', pin })
+    });
+    const data = await res.json();
+    return Boolean(data && data.ok);
+  } catch (e) {
+    showToast('Erro de conexão ao validar PIN.');
+    return false;
+  }
+}
+
+async function toggleConfigLock() {
+  if (isConfigUnlocked) {
+    isConfigUnlocked = false;
+    applyLockState();
+    showToast('Aba Tarifas bloqueada.');
+    return;
+  }
+  const typed = prompt('Digite o PIN da equipe (Mônica, Felipe e Marcos):');
+  if (!typed || !typed.trim()) return;
+  showToast('Verificando PIN...');
+  const ok = await verifyPinWithServer(typed.trim());
+  if (ok) {
+    config.pin = typed.trim();
+    saveConfigLocal();
+    isConfigUnlocked = true;
+    applyLockState();
+    showToast('PIN aceito! Edição liberada.');
+  } else {
+    showToast('PIN incorreto! Edição bloqueada.');
+  }
+}
+
 function renderConfigUI() {
   document.getElementById('cfgScriptUrl').value = config.scriptUrl || '';
-  document.getElementById('cfgPin').value = config.pin || '';
+  document.getElementById('cfgInsta').value = (config.business && config.business.instagram) || DEFAULT_CONFIG.business.instagram;
+  document.getElementById('cfgWhats').value = (config.business && config.business.whatsapp) || DEFAULT_CONFIG.business.whatsapp;
+  document.getElementById('cfgEndereco').value = (config.business && config.business.endereco) || DEFAULT_CONFIG.business.endereco;
+
   document.getElementById('cfgInclusos').value = config.fees.inclusos;
   document.getElementById('cfgExtra').value = config.fees.extra;
   document.getElementById('cfgLimpeza').value = config.fees.limpeza;
@@ -938,7 +1131,7 @@ function renderConfigUI() {
       <td><input type="number" value="${s.fds}" data-s="${idx}" data-k="fds"></td>
       <td><input type="number" value="${s.cabana6}" data-s="${idx}" data-k="cabana6"></td>
       <td><input type="number" value="${s.min}" data-s="${idx}" data-k="min"></td>
-      <td><button class="btn btn-danger btn-sm" onclick="removeSeason(${idx})">✕</button></td>
+      <td><button class="btn btn-danger btn-sm cfg-del-btn" onclick="removeSeason(${idx})">✕</button></td>
     </tr>
   `).join('');
 
@@ -951,14 +1144,23 @@ function renderConfigUI() {
       <td><input type="number" value="${sp.diaria}" data-sp="${idx}" data-k="diaria"></td>
       <td><input type="number" value="${sp.cabana6}" data-sp="${idx}" data-k="cabana6"></td>
       <td><input type="number" value="${sp.min}" data-sp="${idx}" data-k="min"></td>
-      <td><button class="btn btn-danger btn-sm" onclick="removeSpecial(${idx})">✕</button></td>
+      <td><button class="btn btn-danger btn-sm cfg-del-btn" onclick="removeSpecial(${idx})">✕</button></td>
     </tr>
   `).join('');
+
+  applyLockState();
 }
 
 function readConfigFromUI() {
   config.scriptUrl = document.getElementById('cfgScriptUrl').value.trim();
-  config.pin = document.getElementById('cfgPin').value.trim();
+  let instaVal = document.getElementById('cfgInsta').value.trim() || DEFAULT_CONFIG.business.instagram;
+  if (instaVal && !instaVal.startsWith('@')) instaVal = '@' + instaVal;
+  config.business = {
+    nome: 'Residencial Pérola do Rosa',
+    instagram: instaVal,
+    whatsapp: document.getElementById('cfgWhats').value.trim() || DEFAULT_CONFIG.business.whatsapp,
+    endereco: document.getElementById('cfgEndereco').value.trim() || DEFAULT_CONFIG.business.endereco
+  };
   config.fees = {
     inclusos: Number(document.getElementById('cfgInclusos').value) || 2,
     extra: Number(document.getElementById('cfgExtra').value) || 0,
@@ -980,6 +1182,7 @@ function readConfigFromUI() {
 }
 
 window.removeSeason = function(idx) {
+  if (!isConfigUnlocked) return;
   readConfigFromUI();
   config.seasons.splice(idx, 1);
   renderConfigUI();
@@ -987,6 +1190,7 @@ window.removeSeason = function(idx) {
 };
 
 window.removeSpecial = function(idx) {
+  if (!isConfigUnlocked) return;
   readConfigFromUI();
   config.specials.splice(idx, 1);
   renderConfigUI();
@@ -994,23 +1198,29 @@ window.removeSpecial = function(idx) {
 };
 
 async function pullFromSheet() {
-  const url = document.getElementById('cfgScriptUrl').value.trim() || config.scriptUrl;
-  if (!url) { showToast('Configure a URL do Apps Script na aba Tarifas.'); return; }
+  const url = config.scriptUrl || DEFAULT_CONFIG.scriptUrl;
+  if (!url) { showToast('URL do Apps Script não configurada.'); return; }
   showToast('Sincronizando tarifas...');
   try {
     const res = await fetch(url + '?action=get_config');
     const data = await res.json();
     if (data && data.ok && data.config) {
-      config = { ...data.config, scriptUrl: url, pin: config.pin || '' };
+      config = {
+        ...DEFAULT_CONFIG,
+        ...data.config,
+        business: normalizeBusiness(data.config.business),
+        scriptUrl: url,
+        pin: config.pin || ''
+      };
       saveConfigLocal();
       renderConfigUI();
       calculate();
-      showToast('Tarifas atualizadas da planilha!');
+      showToast('Tarifas sincronizadas da planilha!');
     } else {
-      showToast('Planilha ainda sem tarifas salvas. Use "Publicar na Planilha".');
+      showToast('Usando tarifas padrão (publique na planilha para sincronizar).');
     }
   } catch (e) {
-    showToast('Erro ao conectar com a planilha.');
+    showToast('Sem conexão com a planilha (usando dados locais).');
   }
 }
 
@@ -1020,17 +1230,15 @@ function ensurePin() {
   if (!typed || !typed.trim()) return '';
   config.pin = typed.trim();
   saveConfigLocal();
-  const pinEl = document.getElementById('cfgPin');
-  if (pinEl) pinEl.value = config.pin;
   return config.pin;
 }
 
 async function pushToSheet() {
+  if (!isConfigUnlocked) { showToast('Desbloqueie a aba Tarifas com o PIN primeiro.'); return; }
   readConfigFromUI();
   saveConfigLocal();
-  if (!config.scriptUrl) { showToast('Cole a URL do Apps Script primeiro.'); return; }
   const pin = ensurePin();
-  if (!pin) { showToast('PIN obrigatório para publicar.'); return; }
+  if (!pin) return;
   showToast('Publicando tarifas na planilha...');
   try {
     const { pin: _omitPin, ...cleanConfig } = config;
@@ -1041,12 +1249,13 @@ async function pushToSheet() {
     });
     const data = await res.json();
     if (data && data.ok) {
-      showToast('Tarifas publicadas! A equipe já pode sincronizar.');
+      showToast('Tarifas publicadas para toda a equipe!');
     } else if (data && data.error === 'PIN_INVALIDO') {
       config.pin = '';
+      isConfigUnlocked = false;
       saveConfigLocal();
-      document.getElementById('cfgPin').value = '';
-      showToast('PIN incorreto! Tente novamente.');
+      applyLockState();
+      showToast('PIN incorreto!');
     } else {
       showToast('Erro ao salvar na planilha.');
     }
@@ -1055,60 +1264,343 @@ async function pushToSheet() {
   }
 }
 
-async function enviarReserva() {
-  if (!lastCalc) { showToast('Calcule uma estadia primeiro.'); return; }
-  const nome = document.getElementById('resNome').value.trim();
-  if (!nome) { showToast('Informe o nome do hóspede.'); return; }
-  if (!config.scriptUrl) { showToast('Configure a URL do Apps Script na aba Tarifas.'); return; }
-  const pin = ensurePin();
-  if (!pin) { showToast('PIN obrigatório para registrar reserva.'); return; }
-
-  const payload = {
-    action: 'add_reserva',
-    pin,
-    reserva: {
-      hospede: nome,
-      contato: document.getElementById('resContato').value.trim(),
-      cabana: document.getElementById('resCabana').value,
-      checkin: lastCalc.inStr,
-      checkout: lastCalc.outStr,
-      noites: lastCalc.noites,
-      adultos: Number(document.getElementById('resAdultos').value) || 1,
-      criancas: Number(document.getElementById('resCriancas').value) || 0,
-      pet: document.getElementById('resPet').value,
-      canal: document.getElementById('resCanal').value,
-      total: Number(document.getElementById('resTotal').value) || 0,
-      sinal: Number(document.getElementById('resSinal').value) || 0,
-      quem: document.getElementById('resQuem').value,
-      situacao: document.getElementById('resStatus').value,
-      obs: document.getElementById('resObs').value.trim()
-    }
+function getReservaFormData() {
+  if (!lastReservaId) lastReservaId = genReservaCode();
+  return {
+    id: lastReservaId,
+    hospede: document.getElementById('resNome').value.trim(),
+    contato: document.getElementById('resContato').value.trim(),
+    documento: document.getElementById('resDoc').value.trim(),
+    email: document.getElementById('resEmail').value.trim(),
+    cidade: document.getElementById('resCidade').value.trim(),
+    acompanhantes: document.getElementById('resAcompanhantes').value.trim(),
+    cabana: document.getElementById('resCabana').value,
+    checkin: lastCalc ? lastCalc.inStr : document.getElementById('checkin').value,
+    checkout: lastCalc ? lastCalc.outStr : document.getElementById('checkout').value,
+    noites: lastCalc ? lastCalc.noites : 1,
+    adultos: Number(document.getElementById('resAdultos').value) || 1,
+    criancas: Number(document.getElementById('resCriancas').value) || 0,
+    pet: document.getElementById('resPet').value,
+    canal: document.getElementById('resCanal').value,
+    formaPgto: document.getElementById('resPgto').value,
+    total: Number(document.getElementById('resTotal').value) || 0,
+    sinal: Number(document.getElementById('resSinal').value) || 0,
+    quem: document.getElementById('resQuem').value,
+    situacao: document.getElementById('resStatus').value,
+    obs: document.getElementById('resObs').value.trim()
   };
+}
 
-  showToast('Enviando reserva...');
+async function enviarReserva() {
+  if (!lastCalc) calculate();
+  const r = getReservaFormData();
+  if (!r.hospede) { showToast('Informe o nome do hóspede responsável.'); return; }
+  const pin = ensurePin();
+  if (!pin) { showToast('PIN obrigatório para gravar na planilha.'); return; }
+
+  showToast('Salvando reserva e cadastro do hóspede...');
   try {
     const res = await fetch(config.scriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ action: 'add_reserva', pin, reserva: r })
     });
     const data = await res.json();
     if (data && data.ok) {
-      showToast('Reserva registrada na planilha!');
-      document.getElementById('resNome').value = '';
-      document.getElementById('resContato').value = '';
-      document.getElementById('resObs').value = '';
+      showToast('Reserva + cadastro de hóspede salvos!');
     } else if (data && data.error === 'PIN_INVALIDO') {
       config.pin = '';
       saveConfigLocal();
-      document.getElementById('cfgPin').value = '';
       showToast('PIN incorreto! Tente novamente.');
     } else {
-      showToast('Erro ao registrar reserva.');
+      showToast('Erro ao gravar na planilha.');
     }
   } catch (e) {
     showToast('Erro de conexão com a planilha.');
   }
+}
+
+async function gerarPdfReserva() {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast('Biblioteca de PDF carregando... tente novamente em 2 segundos.');
+    return;
+  }
+  if (!lastCalc) calculate();
+  const r = getReservaFormData();
+  if (!r.hospede) {
+    showToast('Preencha ao menos o nome do hóspede para gerar o PDF.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const W = 210, M = 14, CW = W - M * 2;
+  const teal = [15, 118, 110];
+  const navy = [30, 58, 95];
+  const dark = [30, 41, 59];
+  const muted = [100, 116, 139];
+  const grayBg = [241, 245, 249];
+  const borderCol = [203, 213, 225];
+
+  let y = 12;
+
+  // CABEÇALHO COM LOGO PÉROLA DO ROSA
+  try {
+    doc.addImage(LOGO_PEROLA_DATA_URI, 'PNG', M, y, 18, 18);
+  } catch (e) {}
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(...dark);
+  doc.text('Residencial Pérola do Rosa', M + 22, y + 5.5);
+
+  const biz = normalizeBusiness(config.business);
+  const instaTxt = biz.instagram.startsWith('@') ? biz.instagram : ('@' + biz.instagram);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...muted);
+  doc.text(biz.endereco, M + 22, y + 10.2);
+
+  // Ícone vetorial do Instagram + @peroladorosa + WhatsApp
+  const igX = M + 22;
+  const igY = y + 12.1;
+  doc.setDrawColor(...teal);
+  doc.setLineWidth(0.32);
+  doc.roundedRect(igX, igY, 3.0, 3.0, 0.8, 0.8, 'S');
+  doc.circle(igX + 1.5, igY + 1.5, 0.72, 'S');
+  doc.setFillColor(...teal);
+  doc.circle(igX + 2.35, igY + 0.65, 0.2, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...dark);
+  doc.text(instaTxt, igX + 4.1, y + 14.5);
+
+  const instaWidth = doc.getTextWidth(instaTxt);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...muted);
+  doc.text('   ·   WhatsApp: ' + biz.whatsapp, igX + 4.1 + instaWidth, y + 14.5);
+
+  // Número da reserva à direita
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...muted);
+  doc.text('COMPROVANTE DE RESERVA', W - M, y + 5, { align: 'right' });
+  doc.setFontSize(14);
+  doc.setTextColor(...navy);
+  doc.text(r.id, W - M, y + 11.5, { align: 'right' });
+
+  y += 22;
+  doc.setDrawColor(...teal);
+  doc.setLineWidth(0.7);
+  doc.line(M, y, W - M, y);
+  y += 5;
+
+  function drawSectionHeader(title) {
+    doc.setFillColor(...grayBg);
+    doc.setDrawColor(...borderCol);
+    doc.setLineWidth(0.25);
+    doc.rect(M, y, CW, 6.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(...navy);
+    doc.text(title, M + 3, y + 4.4);
+    y += 6.5;
+  }
+
+  function drawField(label, value, x, fy, maxW) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(...muted);
+    doc.text(label.toUpperCase(), x, fy);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.4);
+    doc.setTextColor(...dark);
+    const lines = doc.splitTextToSize(String(value || 'Não informado'), maxW || 35);
+    doc.text(lines, x, fy + 3.8);
+    return lines.length;
+  }
+
+  // BLOCO 1: DADOS DA RESERVA
+  const b1Top = y;
+  drawSectionHeader('DADOS DA RESERVA');
+  const nowStr = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const hospResumo = `${r.adultos} adulto(s)` + (r.criancas > 0 ? `, ${r.criancas} criança(s)` : '') + (r.pet === 'Sim' ? ' · Com pet' : '');
+
+  const cW = CW / 6;
+  drawField('Nº da Reserva', r.id, M + 3, y + 4.5, cW - 3);
+  drawField('Emissão', nowStr, M + 3 + cW, y + 4.5, cW - 3);
+  drawField('Check-in', fmtDateBR(r.checkin), M + 3 + cW * 2, y + 4.5, cW - 3);
+  drawField('Check-out', fmtDateBR(r.checkout), M + 3 + cW * 3, y + 4.5, cW - 3);
+  drawField('Noites', String(r.noites), M + 3 + cW * 4, y + 4.5, cW - 3);
+  drawField('Hóspedes', hospResumo, M + 3 + cW * 5, y + 4.5, cW - 4);
+
+  y += 14;
+  const cW4 = CW / 4;
+  drawField('Canal', r.canal, M + 3, y + 2, cW4 - 4);
+  drawField('Forma de Pagamento', r.formaPgto, M + 3 + cW4, y + 2, cW4 - 4);
+  drawField('Status', r.situacao, M + 3 + cW4 * 2, y + 2, cW4 - 4);
+  drawField('Atendimento', r.quem, M + 3 + cW4 * 3, y + 2, cW4 - 4);
+
+  y += 11.5;
+  const obsLines = drawField('Observações da Reserva', r.obs || 'Sem observações.', M + 3, y + 1.5, CW - 6);
+  y += 6.5 + obsLines * 3.5;
+  doc.setDrawColor(...borderCol);
+  doc.rect(M, b1Top, CW, y - b1Top);
+  y += 4;
+
+  // BLOCO 2: DADOS DO RESPONSÁVEL E HÓSPEDES
+  const b2Top = y;
+  drawSectionHeader('DADOS DO RESPONSÁVEL E HÓSPEDES');
+  drawField('Hóspede Responsável', r.hospede, M + 3, y + 4.5, cW4 - 4);
+  drawField('Telefone / WhatsApp', r.contato || 'Não informado', M + 3 + cW4, y + 4.5, cW4 - 4);
+  drawField('Documento (CPF/RG)', r.documento || 'Não informado', M + 3 + cW4 * 2, y + 4.5, cW4 - 4);
+  drawField('E-mail', r.email || 'Não informado', M + 3 + cW4 * 3, y + 4.5, cW4 - 4);
+  y += 13;
+  drawField('Cidade / UF', r.cidade || 'Não informado', M + 3, y + 1.5, CW * 0.35);
+  const acompLines = drawField('Demais Hóspedes / Acompanhantes', r.acompanhantes || 'Não informado', M + 3 + CW * 0.38, y + 1.5, CW * 0.58);
+  y += 6.5 + acompLines * 3.5;
+  doc.setDrawColor(...borderCol);
+  doc.rect(M, b2Top, CW, y - b2Top);
+  y += 4;
+
+  // BLOCO 3: ACOMODAÇÃO E VALORES
+  const b3Top = y;
+  drawSectionHeader('ACOMODAÇÃO — CABANA ' + r.cabana.toUpperCase());
+  const saldo = Math.max(0, r.total - r.sinal);
+  const pctEntrada = r.total > 0 ? Math.round((r.sinal / r.total) * 100) : 0;
+  const qtdAcom = r.cabana.includes('+') ? '2 cabanas' : '1 cabana';
+
+  drawField('Cabana(s)', r.cabana, M + 3, y + 4.5, 48);
+  drawField('Entrada / Sinal', `${pctEntrada}% (${fmtBRL(r.sinal)})`, M + 53, y + 4.5, 42);
+  drawField('Qtd. Acomodações', qtdAcom, M + 98, y + 4.5, 32);
+
+  // Coluna direita: detalhamento diárias
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.8);
+  doc.setTextColor(...muted);
+  doc.text('RESUMO DE VALORES', M + 132, y + 4.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.6);
+  doc.setTextColor(...dark);
+
+  let ry = y + 8.3;
+  const maxShow = 6;
+  const dRows = (lastCalc && lastCalc.dailyRows) ? lastCalc.dailyRows : [];
+  if (dRows.length > 0 && dRows.length <= maxShow) {
+    dRows.forEach(dr => {
+      doc.text(`${dr.data} (${dr.dia}): ${fmtBRL(dr.val)}`, M + 132, ry);
+      ry += 3.6;
+    });
+  } else if (dRows.length > maxShow) {
+    doc.text(`${r.noites} diárias (${fmtDateBR(r.checkin)} a ${fmtDateBR(r.checkout)})`, M + 132, ry);
+    ry += 3.6;
+    doc.text(`Diárias base: ${fmtBRL(lastCalc.somaDiarias)}`, M + 132, ry);
+    ry += 3.6;
+  }
+  if (lastCalc && lastCalc.totalExtras > 0) {
+    doc.text(`Hóspedes extras: ${fmtBRL(lastCalc.totalExtras)}`, M + 132, ry);
+    ry += 3.6;
+  }
+  if (r.pet === 'Sim' && config.fees.pet > 0) {
+    doc.text(`Taxa pet: ${fmtBRL(config.fees.pet)}`, M + 132, ry);
+    ry += 3.6;
+  }
+  if (lastCalc && lastCalc.desconto > 0) {
+    doc.text(`Desconto: - ${fmtBRL(lastCalc.desconto)}`, M + 132, ry);
+    ry += 3.6;
+  }
+
+  // Segunda linha à esquerda
+  drawField('Regime', 'Somente hospedagem', M + 3, y + 16, 48);
+  drawField('Pagamentos Recebidos', fmtBRL(r.sinal), M + 53, y + 16, 42);
+  drawField('Pet', r.pet, M + 98, y + 16, 30);
+
+  y = Math.max(y + 26, ry + 3);
+
+  // Barra inferior de totais
+  doc.setFillColor(...grayBg);
+  doc.rect(M, y, CW, 10, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...muted);
+  doc.text('TOTAL DA RESERVA', M + 115, y + 4);
+  doc.text('SALDO A PAGAR NO CHECK-IN', W - M - 3, y + 4, { align: 'right' });
+
+  doc.setFontSize(10);
+  doc.setTextColor(...navy);
+  doc.text(fmtBRL(r.total), M + 115, y + 8.4);
+  doc.setTextColor(...(saldo > 0 ? teal : [21, 128, 61]));
+  doc.text(fmtBRL(saldo), W - M - 3, y + 8.4, { align: 'right' });
+
+  y += 10;
+  doc.setDrawColor(...borderCol);
+  doc.rect(M, b3Top, CW, y - b3Top);
+  y += 4;
+
+  // BLOCO 4: CONDIÇÕES GERAIS E POLÍTICA DO RESIDENCIAL
+  const b4Top = y;
+  drawSectionHeader('CONDIÇÕES GERAIS E POLÍTICA DO RESIDENCIAL PÉROLA DO ROSA');
+
+  const petValTxt = fmtBRL(config.fees.pet || 50);
+  const politica = [
+    'Horários: Check-in a partir das 15:00 | Check-out até às 12:00.',
+    'Alimentação e Regras: Não servimos café da manhã. É permitido fumar somente nas áreas externas. Taxa pet de ' + petValTxt + ' por estadia (mediante aviso prévio).',
+    'Política de Crianças: Crianças de 0 a 6 anos são cortesia (1 cortesia a cada 2 adultos pagantes). Acima dessa faixa, consulte tarifa de hóspede extra.',
+    'Política de Cancelamento e Alterações:',
+    '• Com 30 dias ou mais de antecedência do check-in: carta de crédito no valor pago para uso em até 12 meses (exceto feriados prolongados) ou reembolso com retenção de 20% de taxa administrativa.',
+    '• Entre 29 e 7 dias de antecedência do check-in: carta de crédito para uso em até 12 meses (exceto feriados prolongados) com abatimento de 30%, não reembolsável em espécie.',
+    '• Com menos de 7 dias do check-in ou desistência após a chegada: sem reembolso ou compensação de diárias não utilizadas.',
+    'Pagamento do Saldo: O saldo restante da hospedagem deverá ser quitado no ato do check-in.'
+  ];
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...dark);
+  let py = y + 4.5;
+  politica.forEach(p => {
+    const isBold = p.startsWith('Horários:') || p.startsWith('Política de Cancelamento');
+    doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+    const lines = doc.splitTextToSize(p, CW - 6);
+    doc.text(lines, M + 3, py);
+    py += lines.length * 3.4 + 1.3;
+  });
+
+  y = py + 1;
+  doc.setDrawColor(...borderCol);
+  doc.rect(M, b4Top, CW, y - b4Top);
+
+  // Rodapé discreto
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7);
+  doc.setTextColor(...muted);
+  doc.text('Residencial Pérola do Rosa · Praia do Rosa, Imbituba–SC · Documento gerado eletronicamente.', W / 2, 289, { align: 'center' });
+
+  const safeName = r.hospede.replace(/[^a-zA-Z0-9À-ÿ ]/g, '').trim().replace(/\s+/g, '_');
+  const fileName = `Reserva_Perola_${safeName}_${r.id}.pdf`;
+
+  // Tenta compartilhar direto (WhatsApp no Android e iPhone)
+  const pdfBlob = doc.output('blob');
+  const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+  if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+    try {
+      await navigator.share({
+        title: `Reserva Residencial Pérola do Rosa — ${r.hospede}`,
+        text: `Segue o comprovante de reserva (${r.id}) no Residencial Pérola do Rosa.`,
+        files: [pdfFile]
+      });
+      showToast('PDF pronto para envio!');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  // Fallback para computador ou navegadores sem Web Share de arquivos
+  doc.save(fileName);
+  showToast('PDF baixado! Agora anexe no WhatsApp.');
 }
 
 function switchTab(name) {
@@ -1116,7 +1608,6 @@ function switchTab(name) {
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
 }
 
-// Init
 document.addEventListener('DOMContentLoaded', () => {
   const today = new Date();
   const inDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
@@ -1158,27 +1649,33 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnCopyWa').addEventListener('click', copyWhatsApp);
   document.getElementById('btnGoReserva').addEventListener('click', fillReservaFromCalc);
   document.getElementById('btnEnviarReserva').addEventListener('click', enviarReserva);
+  document.getElementById('btnGerarPdf').addEventListener('click', gerarPdfReserva);
   document.getElementById('btnSyncTop').addEventListener('click', pullFromSheet);
   document.getElementById('btnPullSheet').addEventListener('click', pullFromSheet);
   document.getElementById('btnPushSheet').addEventListener('click', pushToSheet);
+  document.getElementById('btnToggleLock').addEventListener('click', toggleConfigLock);
 
   document.getElementById('btnAddSeason').addEventListener('click', () => {
+    if (!isConfigUnlocked) return;
     readConfigFromUI();
     config.seasons.push({ nome: 'Nova Temporada', inicio: '01-01', fim: '01-31', semana: 300, fds: 350, cabana6: 600, min: 2 });
     renderConfigUI();
   });
   document.getElementById('btnAddSpecial').addEventListener('click', () => {
+    if (!isConfigUnlocked) return;
     readConfigFromUI();
     config.specials.push({ nome: 'Feriado', de: '2027-01-01', ate: '2027-01-02', diaria: 400, cabana6: 800, min: 2 });
     renderConfigUI();
   });
   document.getElementById('btnSaveLocal').addEventListener('click', () => {
+    if (!isConfigUnlocked) return;
     readConfigFromUI();
     saveConfigLocal();
     calculate();
     showToast('Salvo neste aparelho!');
   });
   document.getElementById('btnResetDefault').addEventListener('click', () => {
+    if (!isConfigUnlocked) return;
     if (!confirm('Restaurar todas as tarifas para o padrão inicial?')) return;
     const url = config.scriptUrl;
     const savedPin = config.pin || '';
@@ -1193,10 +1690,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   renderConfigUI();
   calculate();
-
-  if (config.scriptUrl) {
-    pullFromSheet();
-  }
+  if (config.scriptUrl) pullFromSheet();
 });
 </script>
 </body>
