@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Régua do Rosa">
+  <meta name="theme-color" content="#0f766e">
+  <title>Régua do Rosa — Residencial Pérola do Rosa</title>
+  <style>
+    :root {
+      --bg: #f3f6f8;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f766e;
+      --accent-hover: #0d5f58;
+      --accent-soft: #ccfbf1;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --danger: #dc2626;
+      --ok: #15803d;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 3rem;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 1.1rem 1rem 0.9rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header .sub {
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+    .sync-badge {
+      font-size: 0.72rem;
+      background: rgba(255,255,255,0.18);
+      padding: 0.3rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tabs {
+      max-width: 820px;
+      margin: 0.75rem auto 0;
+      padding: 0 0.75rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 0.65rem 0.4rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 820px;
+      margin: 0.75rem auto;
+      padding: 0 0.75rem;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-bottom: 0.85rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .card h3 {
+      margin: 1rem 0 0.5rem;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+    @media (max-width: 520px) {
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+    input[type="text"], input[type="date"], input[type="number"], input[type="tel"], input[type="url"], select, textarea {
+      width: 100%;
+      padding: 0.6rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.98rem;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      background: var(--bg);
+      padding: 0.3rem;
+      border-radius: 10px;
+      margin-bottom: 0.85rem;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 0.55rem 0.4rem;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .stepper button {
+      width: 42px;
+      height: 40px;
+      border: none;
+      background: var(--bg);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .stepper input {
+      border: none;
+      text-align: center;
+      font-weight: 700;
+      padding: 0.4rem;
+    }
+    .checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 0.85rem;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    .check-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+    .warn-box {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.85rem;
+      display: none;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+    .kpi {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 0.7rem 0.8rem;
+      border: 1px solid var(--border);
+    }
+    .kpi.highlight {
+      background: var(--accent-soft);
+      border-color: #99f6e4;
+    }
+    .kpi .k-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .kpi .k-val {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 0.15rem;
+    }
+    .kpi.highlight .k-val { color: var(--accent); }
+    .breakdown {
+      border-top: 1px dashed var(--border);
+      padding-top: 0.65rem;
+      font-size: 0.88rem;
+    }
+    .b-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.25rem 0;
+    }
+    .b-row.total {
+      border-top: 1px solid var(--border);
+      margin-top: 0.35rem;
+      padding-top: 0.5rem;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.4rem;
+      width: 100%;
+      padding: 0.78rem 1rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-wa:hover { background: #15803d; }
+    .btn-outline {
+      background: #fff;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+    .btn-sm {
+      width: auto;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 0.4rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.45rem 0.35rem;
+      text-align: left;
+    }
+    th { color: var(--muted); font-weight: 700; font-size: 0.75rem; }
+    .cfg-table input {
+      padding: 0.35rem 0.4rem;
+      font-size: 0.82rem;
+      min-width: 62px;
+    }
+    .cfg-table input.w-name { min-width: 115px; }
+    .cfg-table input.w-date { min-width: 78px; }
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 0.7rem 1.1rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin: 0.25rem 0 0.6rem; }
+    details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--accent);
+      padding: 0.25rem 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Régua do Rosa</h1>
+      <div class="sub">Residencial Pérola do Rosa · Praia do Rosa, SC</div>
+    </div>
+    <button class="sync-badge" id="btnSyncTop" title="Atualizar tarifas da planilha">↻ Sincronizar</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="calc">Calculadora</button>
+  <button class="tab-btn" data-tab="reserva">Registrar</button>
+  <button class="tab-btn" data-tab="config">Tarifas</button>
+</nav>
+
+<main>
+  <!-- ABA 1: CALCULADORA -->
+  <section id="tab-calc" class="panel active">
+    <div class="card">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modePadrao" data-mode="padrao">Por hóspede (base + extra)</button>
+        <button class="mode-btn" id="modeCompleta" data-mode="completa">Cabana completa (até 6)</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="checkin">Check-in</label>
+          <input type="date" id="checkin">
+        </div>
+        <div>
+          <label for="checkout">Check-out</label>
+          <input type="date" id="checkout">
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:0.75rem;">
+        <div>
+          <label for="hospedes">Hóspedes (adultos)</label>
+          <div class="stepper">
+            <button type="button" id="btnHospMinus">−</button>
+            <input type="number" id="hospedes" value="2" min="1" max="12">
+            <button type="button" id="btnHospPlus">+</button>
+          </div>
+        </div>
+        <div>
+          <label for="cabanaCalc">Cabana (mesma tabela)</label>
+          <select id="cabanaCalc">
+            <option value="Rosa Norte">Rosa Norte</option>
+            <option value="Lagoa do Meio">Lagoa do Meio</option>
+            <option value="Ambas (2 cabanas)">Ambas (2 cabanas)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="checks">
+        <label class="check-label"><input type="checkbox" id="chkPet"> Vai levar pet</label>
+        <label class="check-label"><input type="checkbox" id="chkAmigo"> Desconto amigo</label>
+      </div>
+    </div>
+
+    <div class="warn-box" id="warnMinStay"></div>
+
+    <div class="card" id="resultCard">
+      <div class="kpi-grid">
+        <div class="kpi highlight">
+          <div class="k-label">Total da estadia</div>
+          <div class="k-val" id="kpiTotal">R$ 0</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Por pessoa / noite</div>
+          <div class="k-val" id="kpiPorPessoaNoite">R$ 0</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Média / noite (<span id="kpiNoites">0</span> noites)</div>
+          <div class="k-val" id="kpiMediaNoite">R$ 0</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">Por pessoa (total)</div>
+          <div class="k-val" id="kpiPorPessoaTotal">R$ 0</div>
+        </div>
+      </div>
+
+      <div class="breakdown" id="breakdown"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-wa" id="btnCopyWa">Copiar p/ WhatsApp</button>
+        <button class="btn btn-primary" id="btnGoReserva">Registrar reserva →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Ver detalhamento dia a dia</summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Data</th><th>Dia</th><th>Temporada</th><th>Diária base</th></tr>
+            </thead>
+            <tbody id="dailyBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ABA 2: REGISTRAR RESERVA -->
+  <section id="tab-reserva" class="panel">
+    <div class="card">
+      <h2>Registrar reserva na planilha</h2>
+      <p class="hint">Datas, hóspedes, pet e valor vêm do cálculo. Ajuste o total se fechou outro valor.</p>
+
+      <div class="grid-2">
+        <div>
+          <label for="resNome">Nome do hóspede *</label>
+          <input type="text" id="resNome" placeholder="Ex.: João Silva">
+        </div>
+        <div>
+          <label for="resContato">Contato (WhatsApp)</label>
+          <input type="tel" id="resContato" placeholder="(48) 99999-9999">
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:0.65rem;">
+        <div>
+          <label for="resCabana">Cabana</label>
+          <select id="resCabana">
+            <option value="Rosa Norte">Rosa Norte</option>
+            <option value="Lagoa do Meio">Lagoa do Meio</option>
+            <option value="Ambas (Fecha a Pérola)">Ambas (Fecha a Pérola)</option>
+          </select>
+        </div>
+        <div>
+          <label for="resCanal">Canal</label>
+          <select id="resCanal">
+            <option value="Direto">Direto (WhatsApp/Tel)</option>
+            <option value="Airbnb">Airbnb</option>
+            <option value="Booking">Booking</option>
+            <option value="Expedia">Expedia</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:0.65rem;">
+        <div>
+          <label for="resAdultos">Adultos</label>
+          <input type="number" id="resAdultos" min="1" value="2">
+        </div>
+        <div>
+          <label for="resCriancas">Crianças</label>
+          <input type="number" id="resCriancas" min="0" value="0">
+        </div>
+        <div>
+          <label for="resPet">Pet</label>
+          <select id="resPet">
+            <option value="Não">Não</option>
+            <option value="Sim">Sim</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:0.65rem;">
+        <div>
+          <label for="resTotal">Total fechado (R$)</label>
+          <input type="number" id="resTotal" step="10">
+        </div>
+        <div>
+          <label for="resSinal">Depósito / Sinal (R$)</label>
+          <input type="number" id="resSinal" step="10">
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:0.65rem;">
+        <div>
+          <label for="resQuem">Quem atendeu</label>
+          <select id="resQuem">
+            <option value="Mônica">Mônica</option>
+            <option value="Felipe">Felipe</option>
+            <option value="Marcos">Marcos</option>
+          </select>
+        </div>
+        <div>
+          <label for="resStatus">Situação</label>
+          <select id="resStatus">
+            <option value="Pré-reserva">Pré-reserva</option>
+            <option value="Confirmado">Confirmado</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:0.65rem;">
+        <label for="resObs">Observações</label>
+        <textarea id="resObs" rows="2" placeholder="Ex.: Sinal previsto para sexta, pediu berço..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" id="btnEnviarReserva" style="margin-top:0.9rem;">Enviar para a Planilha</button>
+    </div>
+  </section>
+
+  <!-- ABA 3: TARIFAS E CONFIGURAÇÃO -->
+  <section id="tab-config" class="panel">
+    <div class="card">
+      <h2>Conexão com o Google Sheets</h2>
+      <p class="hint">Cole o link do Web App (Apps Script) para puxar tarifas atualizadas e gravar reservas direto na planilha.</p>
+      <label for="cfgScriptUrl">URL do Apps Script</label>
+      <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="btn-row">
+        <button class="btn btn-outline" id="btnPullSheet">↓ Puxar da Planilha</button>
+        <button class="btn btn-primary" id="btnPushSheet">↑ Publicar na Planilha</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Taxas e regras gerais</h2>
+      <div class="grid-2">
+        <div>
+          <label for="cfgInclusos">Hóspedes inclusos (base)</label>
+          <input type="number" id="cfgInclusos" min="1" max="6">
+        </div>
+        <div>
+          <label for="cfgExtra">Hóspede extra / noite (R$)</label>
+          <input type="number" id="cfgExtra" min="0" step="10">
+        </div>
+        <div>
+          <label for="cfgLimpeza">Taxa limpeza / estadia (R$)</label>
+          <input type="number" id="cfgLimpeza" min="0" step="10">
+        </div>
+        <div>
+          <label for="cfgPet">Taxa pet / estadia (R$)</label>
+          <input type="number" id="cfgPet" min="0" step="10">
+        </div>
+        <div>
+          <label for="cfgAmigo">Desconto amigo (%)</label>
+          <input type="number" id="cfgAmigo" min="0" max="50">
+        </div>
+        <div>
+          <label for="cfgSinal">Sinal / depósito (%)</label>
+          <input type="number" id="cfgSinal" min="0" max="100">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;">Temporadas (todo ano)</h2>
+        <button class="btn btn-outline btn-sm" id="btnAddSeason">+ Temporada</button>
+      </div>
+      <p class="hint">Fim de semana = noites de sexta e sábado. "Cab. 6p" = diária fechada para até 6 hóspedes.</p>
+      <div class="table-wrap">
+        <table class="cfg-table">
+          <thead>
+            <tr><th>Nome</th><th>Início</th><th>Fim</th><th>Semana</th><th>FDS</th><th>Cab. 6p</th><th>Mín.</th><th></th></tr>
+          </thead>
+          <tbody id="cfgSeasonsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;">Datas especiais (feriados)</h2>
+        <button class="btn btn-outline btn-sm" id="btnAddSpecial">+ Data</button>
+      </div>
+      <div class="table-wrap">
+        <table class="cfg-table">
+          <thead>
+            <tr><th>Nome</th><th>De</th><th>Até</th><th>Diária</th><th>Cab. 6p</th><th>Mín.</th><th></th></tr>
+          </thead>
+          <tbody id="cfgSpecialBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnSaveLocal">Salvar neste aparelho</button>
+      <button class="btn btn-danger" id="btnResetDefault">Restaurar padrão</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'regua_do_rosa_config_v1';
+
+const DEFAULT_CONFIG = {
+  scriptUrl: '',
+  fees: {
+    inclusos: 2,
+    extra: 100,
+    limpeza: 0,
+    pet: 50,
+    descontoAmigo: 15,
+    sinalPct: 50
+  },
+  seasons: [
+    { nome: 'Alta Temporada (Verão)', inicio: '01-05', fim: '02-28', semana: 380, fds: 430, cabana6: 750, min: 2 },
+    { nome: 'Média Pós-Verão', inicio: '03-01', fim: '03-31', semana: 320, fds: 360, cabana6: 620, min: 2 },
+    { nome: 'Baixa Temporada', inicio: '04-01', fim: '10-31', semana: 230, fds: 270, cabana6: 480, min: 2 },
+    { nome: 'Pré-Verão', inicio: '11-01', fim: '12-20', semana: 280, fds: 330, cabana6: 580, min: 2 },
+    { nome: 'Natal / Pré-Pico', inicio: '12-21', fim: '12-27', semana: 400, fds: 450, cabana6: 820, min: 3 }
+  ],
+  specials: [
+    { nome: 'Réveillon 26/27', de: '2026-12-28', ate: '2027-01-03', diaria: 850, cabana6: 1850, min: 4 },
+    { nome: 'Carnaval 2027', de: '2027-02-05', ate: '2027-02-09', diaria: 650, cabana6: 1150, min: 4 },
+    { nome: 'Páscoa 2027', de: '2027-03-25', ate: '2027-03-28', diaria: 420, cabana6: 780, min: 3 },
+    { nome: 'Tiradentes 2027', de: '2027-04-21', ate: '2027-04-21', diaria: 340, cabana6: 650, min: 2 },
+    { nome: 'Dia do Trabalho 2027', de: '2027-04-30', ate: '2027-05-02', diaria: 340, cabana6: 650, min: 2 },
+    { nome: 'Corpus Christi 2027', de: '2027-05-27', ate: '2027-05-30', diaria: 340, cabana6: 650, min: 3 },
+    { nome: 'Independência 2027', de: '2027-09-04', ate: '2027-09-07', diaria: 340, cabana6: 650, min: 3 },
+    { nome: 'N. Sra. Aparecida 2027', de: '2027-10-09', ate: '2027-10-12', diaria: 340, cabana6: 650, min: 3 },
+    { nome: 'Finados 2027', de: '2027-10-30', ate: '2027-11-02', diaria: 340, cabana6: 650, min: 3 },
+    { nome: 'República 2027', de: '2027-11-13', ate: '2027-11-15', diaria: 340, cabana6: 650, min: 2 }
+  ]
+};
+
+let config = loadConfig();
+let calcMode = 'padrao'; // 'padrao' | 'completa'
+let lastCalc = null;
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_CONFIG);
+    const parsed = JSON.parse(raw);
+    return {
+      scriptUrl: parsed.scriptUrl || '',
+      fees: { ...DEFAULT_CONFIG.fees, ...(parsed.fees || {}) },
+      seasons: Array.isArray(parsed.seasons) && parsed.seasons.length ? parsed.seasons : structuredClone(DEFAULT_CONFIG.seasons),
+      specials: Array.isArray(parsed.specials) ? parsed.specials : structuredClone(DEFAULT_CONFIG.specials)
+    };
+  } catch (e) {
+    return structuredClone(DEFAULT_CONFIG);
+  }
+}
+
+function saveConfigLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function fmtBRL(v) {
+  return 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+}
+
+function toISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseISO(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function fmtDateBR(str) {
+  const [y, m, d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+const DIAS_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function inMMDD(mmdd, start, end) {
+  if (start <= end) return mmdd >= start && mmdd <= end;
+  return mmdd >= start || mmdd <= end;
+}
+
+function getNightRate(dateObj) {
+  const iso = toISO(dateObj);
+  const mmdd = iso.slice(5);
+  const dow = dateObj.getDay(); // 5=Sex, 6=Sab
+  const isFds = (dow === 5 || dow === 6);
+
+  for (const sp of config.specials) {
+    if (iso >= sp.de && iso <= sp.ate) {
+      return {
+        label: sp.nome,
+        rate: calcMode === 'completa' ? Number(sp.cabana6) : Number(sp.diaria),
+        min: Number(sp.min) || 1
+      };
+    }
+  }
+  for (const s of config.seasons) {
+    if (inMMDD(mmdd, s.inicio, s.fim)) {
+      const base = calcMode === 'completa'
+        ? Number(s.cabana6)
+        : (isFds ? Number(s.fds) : Number(s.semana));
+      return {
+        label: s.nome + (calcMode === 'padrao' && isFds ? ' (FDS)' : ''),
+        rate: base,
+        min: Number(s.min) || 1
+      };
+    }
+  }
+  return { label: 'Padrão', rate: 300, min: 1 };
+}
+
+function calculate() {
+  const inStr = document.getElementById('checkin').value;
+  const outStr = document.getElementById('checkout').value;
+  const hospedes = Math.max(1, parseInt(document.getElementById('hospedes').value || '1', 10));
+  const cabanaSel = document.getElementById('cabanaCalc').value;
+  const qtdCabanas = cabanaSel.startsWith('Ambas') ? 2 : 1;
+  const hasPet = document.getElementById('chkPet').checked;
+  const isAmigo = document.getElementById('chkAmigo').checked;
+
+  const warnBox = document.getElementById('warnMinStay');
+  const tbody = document.getElementById('dailyBody');
+  tbody.innerHTML = '';
+
+  if (!inStr || !outStr) return;
+  const dIn = parseISO(inStr);
+  const dOut = parseISO(outStr);
+  const noites = Math.round((dOut - dIn) / 86400000);
+
+  if (noites <= 0) {
+    warnBox.style.display = 'block';
+    warnBox.textContent = 'A data de check-out precisa ser posterior ao check-in.';
+    return;
+  }
+
+  let somaDiarias = 0;
+  let maxMinStay = 1;
+  const rows = [];
+
+  for (let i = 0; i < noites; i++) {
+    const cur = new Date(dIn.getFullYear(), dIn.getMonth(), dIn.getDate() + i);
+    const info = getNightRate(cur);
+    const nightVal = info.rate * qtdCabanas;
+    somaDiarias += nightVal;
+    if (info.min > maxMinStay) maxMinStay = info.min;
+    rows.push({
+      data: fmtDateBR(toISO(cur)),
+      dia: DIAS_SEM[cur.getDay()],
+      temp: info.label,
+      val: nightVal
+    });
+  }
+
+  if (noites < maxMinStay) {
+    warnBox.style.display = 'block';
+    warnBox.textContent = `Atenção: estadia mínima sugerida para este período é de ${maxMinStay} noites (você selecionou ${noites}).`;
+  } else {
+    warnBox.style.display = 'none';
+  }
+
+  // Hóspedes extras
+  const inclusosBase = calcMode === 'completa' ? (6 * qtdCabanas) : (Number(config.fees.inclusos) * qtdCabanas);
+  const qtdExtras = Math.max(0, hospedes - inclusosBase);
+  const totalExtras = qtdExtras * Number(config.fees.extra) * noites;
+
+  const taxaLimpeza = Number(config.fees.limpeza) * qtdCabanas;
+  const taxaPet = hasPet ? Number(config.fees.pet) : 0;
+
+  const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet;
+  const desconto = isAmigo ? subtotal * (Number(config.fees.descontoAmigo) / 100) : 0;
+  const total = Math.max(0, subtotal - desconto);
+  const sinal = total * (Number(config.fees.sinalPct) / 100);
+
+  const mediaNoite = total / noites;
+  const porPessoaTotal = total / hospedes;
+  const porPessoaNoite = porPessoaTotal / noites;
+
+  document.getElementById('kpiTotal').textContent = fmtBRL(total);
+  document.getElementById('kpiNoites').textContent = noites;
+  document.getElementById('kpiMediaNoite').textContent = fmtBRL(mediaNoite);
+  document.getElementById('kpiPorPessoaNoite').textContent = fmtBRL(porPessoaNoite);
+  document.getElementById('kpiPorPessoaTotal').textContent = fmtBRL(porPessoaTotal);
+
+  let bHtml = `
+    <div class="b-row"><span>Diárias (${noites}x · ${qtdCabanas === 2 ? '2 cabanas' : cabanaSel})</span><span>${fmtBRL(somaDiarias)}</span></div>
+  `;
+  if (qtdExtras > 0) {
+    bHtml += `<div class="b-row"><span>Hóspedes extras (${qtdExtras} × ${noites} noites)</span><span>${fmtBRL(totalExtras)}</span></div>`;
+  }
+  if (taxaLimpeza > 0) {
+    bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRL(taxaLimpeza)}</span></div>`;
+  }
+  if (taxaPet > 0) {
+    bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRL(taxaPet)}</span></div>`;
+  }
+  if (desconto > 0) {
+    bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRL(desconto)}</span></div>`;
+  }
+  bHtml += `
+    <div class="b-row total"><span>Total da estadia</span><span>${fmtBRL(total)}</span></div>
+    <div class="b-row" style="color:var(--accent);font-weight:700;"><span>Sinal (${config.fees.sinalPct}% na reserva)</span><span>${fmtBRL(sinal)}</span></div>
+  `;
+  document.getElementById('breakdown').innerHTML = bHtml;
+
+  tbody.innerHTML = rows.map(r => `
+    <tr><td>${r.data}</td><td>${r.dia}</td><td>${r.temp}</td><td>${fmtBRL(r.val)}</td></tr>
+  `).join('');
+
+  lastCalc = {
+    inStr, outStr, noites, hospedes, cabanaSel, hasPet, isAmigo,
+    total: Math.round(total), sinal: Math.round(sinal),
+    porPessoaNoite: Math.round(porPessoaNoite),
+    porPessoaTotal: Math.round(porPessoaTotal)
+  };
+}
+
+function copyWhatsApp() {
+  if (!lastCalc) return;
+  const c = lastCalc;
+  const petTxt = c.hasPet ? ' + Pet' : '';
+  const modoTxt = calcMode === 'completa' ? ' (Cabana completa até 6 hóspedes)' : '';
+  const msg = [
+    `*Residencial Pérola do Rosa — Praia do Rosa/SC*`,
+    `Orçamento de hospedagem${modoTxt}:`,
+    ``,
+    `• *Check-in:* ${fmtDateBR(c.inStr)}`,
+    `• *Check-out:* ${fmtDateBR(c.outStr)} (${c.noites} ${c.noites === 1 ? 'noite' : 'noites'})`,
+    `• *Acomodação:* ${c.cabanaSel}`,
+    `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'pessoa' : 'pessoas'}${petTxt}`,
+    ``,
+    `• *Valor total:* ${fmtBRL(c.total)}`,
+    `• *Média por pessoa:* ${fmtBRL(c.porPessoaNoite)}/noite (${fmtBRL(c.porPessoaTotal)} no período)`,
+    `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRL(c.sinal)}`,
+    ``,
+    `Qualquer dúvida estamos à disposição!`
+  ].join('\n');
+
+  navigator.clipboard.writeText(msg).then(() => {
+    showToast('Orçamento copiado! Cole no WhatsApp.');
+  }).catch(() => {
+    prompt('Copie o orçamento abaixo:', msg);
+  });
+}
+
+function fillReservaFromCalc() {
+  if (!lastCalc) return;
+  document.getElementById('resCabana').value = lastCalc.cabanaSel.startsWith('Ambas') ? 'Ambas (Fecha a Pérola)' : lastCalc.cabanaSel;
+  document.getElementById('resAdultos').value = lastCalc.hospedes;
+  document.getElementById('resPet').value = lastCalc.hasPet ? 'Sim' : 'Não';
+  document.getElementById('resTotal').value = lastCalc.total;
+  document.getElementById('resSinal').value = lastCalc.sinal;
+  switchTab('reserva');
+}
+
+function renderConfigUI() {
+  document.getElementById('cfgScriptUrl').value = config.scriptUrl || '';
+  document.getElementById('cfgInclusos').value = config.fees.inclusos;
+  document.getElementById('cfgExtra').value = config.fees.extra;
+  document.getElementById('cfgLimpeza').value = config.fees.limpeza;
+  document.getElementById('cfgPet').value = config.fees.pet;
+  document.getElementById('cfgAmigo').value = config.fees.descontoAmigo;
+  document.getElementById('cfgSinal').value = config.fees.sinalPct;
+
+  const sBody = document.getElementById('cfgSeasonsBody');
+  sBody.innerHTML = config.seasons.map((s, idx) => `
+    <tr>
+      <td><input class="w-name" value="${s.nome}" data-s="${idx}" data-k="nome"></td>
+      <td><input class="w-date" value="${s.inicio}" data-s="${idx}" data-k="inicio"></td>
+      <td><input class="w-date" value="${s.fim}" data-s="${idx}" data-k="fim"></td>
+      <td><input type="number" value="${s.semana}" data-s="${idx}" data-k="semana"></td>
+      <td><input type="number" value="${s.fds}" data-s="${idx}" data-k="fds"></td>
+      <td><input type="number" value="${s.cabana6}" data-s="${idx}" data-k="cabana6"></td>
+      <td><input type="number" value="${s.min}" data-s="${idx}" data-k="min"></td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeSeason(${idx})">✕</button></td>
+    </tr>
+  `).join('');
+
+  const spBody = document.getElementById('cfgSpecialBody');
+  spBody.innerHTML = config.specials.map((sp, idx) => `
+    <tr>
+      <td><input class="w-name" value="${sp.nome}" data-sp="${idx}" data-k="nome"></td>
+      <td><input type="date" value="${sp.de}" data-sp="${idx}" data-k="de"></td>
+      <td><input type="date" value="${sp.ate}" data-sp="${idx}" data-k="ate"></td>
+      <td><input type="number" value="${sp.diaria}" data-sp="${idx}" data-k="diaria"></td>
+      <td><input type="number" value="${sp.cabana6}" data-sp="${idx}" data-k="cabana6"></td>
+      <td><input type="number" value="${sp.min}" data-sp="${idx}" data-k="min"></td>
+      <td><button class="btn btn-danger btn-sm" onclick="removeSpecial(${idx})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function readConfigFromUI() {
+  config.scriptUrl = document.getElementById('cfgScriptUrl').value.trim();
+  config.fees = {
+    inclusos: Number(document.getElementById('cfgInclusos').value) || 2,
+    extra: Number(document.getElementById('cfgExtra').value) || 0,
+    limpeza: Number(document.getElementById('cfgLimpeza').value) || 0,
+    pet: Number(document.getElementById('cfgPet').value) || 0,
+    descontoAmigo: Number(document.getElementById('cfgAmigo').value) || 0,
+    sinalPct: Number(document.getElementById('cfgSinal').value) || 50
+  };
+  document.querySelectorAll('[data-s]').forEach(el => {
+    const idx = Number(el.dataset.s);
+    const k = el.dataset.k;
+    config.seasons[idx][k] = (k === 'nome' || k === 'inicio' || k === 'fim') ? el.value : Number(el.value);
+  });
+  document.querySelectorAll('[data-sp]').forEach(el => {
+    const idx = Number(el.dataset.sp);
+    const k = el.dataset.k;
+    config.specials[idx][k] = (k === 'nome' || k === 'de' || k === 'ate') ? el.value : Number(el.value);
+  });
+}
+
+window.removeSeason = function(idx) {
+  readConfigFromUI();
+  config.seasons.splice(idx, 1);
+  renderConfigUI();
+  calculate();
+};
+
+window.removeSpecial = function(idx) {
+  readConfigFromUI();
+  config.specials.splice(idx, 1);
+  renderConfigUI();
+  calculate();
+};
+
+async function pullFromSheet() {
+  const url = document.getElementById('cfgScriptUrl').value.trim() || config.scriptUrl;
+  if (!url) { showToast('Configure a URL do Apps Script na aba Tarifas.'); return; }
+  showToast('Sincronizando tarifas...');
+  try {
+    const res = await fetch(url + '?action=get_config');
+    const data = await res.json();
+    if (data && data.ok && data.config) {
+      config = { ...data.config, scriptUrl: url };
+      saveConfigLocal();
+      renderConfigUI();
+      calculate();
+      showToast('Tarifas atualizadas da planilha!');
+    } else {
+      showToast('Planilha ainda sem tarifas salvas. Use "Publicar na Planilha".');
+    }
+  } catch (e) {
+    showToast('Erro ao conectar com a planilha.');
+  }
+}
+
+async function pushToSheet() {
+  readConfigFromUI();
+  saveConfigLocal();
+  if (!config.scriptUrl) { showToast('Cole a URL do Apps Script primeiro.'); return; }
+  showToast('Publicando tarifas na planilha...');
+  try {
+    const res = await fetch(config.scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'save_config', config })
+    });
+    const data = await res.json();
+    if (data && data.ok) showToast('Tarifas publicadas! A equipe já pode sincronizar.');
+    else showToast('Erro ao salvar na planilha.');
+  } catch (e) {
+    showToast('Erro de conexão ao publicar.');
+  }
+}
+
+async function enviarReserva() {
+  if (!lastCalc) { showToast('Calcule uma estadia primeiro.'); return; }
+  const nome = document.getElementById('resNome').value.trim();
+  if (!nome) { showToast('Informe o nome do hóspede.'); return; }
+  if (!config.scriptUrl) { showToast('Configure a URL do Apps Script na aba Tarifas.'); return; }
+
+  const payload = {
+    action: 'add_reserva',
+    reserva: {
+      hospede: nome,
+      contato: document.getElementById('resContato').value.trim(),
+      cabana: document.getElementById('resCabana').value,
+      checkin: lastCalc.inStr,
+      checkout: lastCalc.outStr,
+      noites: lastCalc.noites,
+      adultos: Number(document.getElementById('resAdultos').value) || 1,
+      criancas: Number(document.getElementById('resCriancas').value) || 0,
+      pet: document.getElementById('resPet').value,
+      canal: document.getElementById('resCanal').value,
+      total: Number(document.getElementById('resTotal').value) || 0,
+      sinal: Number(document.getElementById('resSinal').value) || 0,
+      quem: document.getElementById('resQuem').value,
+      situacao: document.getElementById('resStatus').value,
+      obs: document.getElementById('resObs').value.trim()
+    }
+  };
+
+  showToast('Enviando reserva...');
+  try {
+    const res = await fetch(config.scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      showToast('Reserva registrada na planilha!');
+      document.getElementById('resNome').value = '';
+      document.getElementById('resContato').value = '';
+      document.getElementById('resObs').value = '';
+    } else {
+      showToast('Erro ao registrar reserva.');
+    }
+  } catch (e) {
+    showToast('Erro de conexão com a planilha.');
+  }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  const inDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const outDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3);
+  document.getElementById('checkin').value = toISO(inDate);
+  document.getElementById('checkout').value = toISO(outDate);
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      calcMode = btn.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (calcMode === 'completa' && Number(document.getElementById('hospedes').value) < 6) {
+        document.getElementById('hospedes').value = 6;
+      }
+      calculate();
+    });
+  });
+
+  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'chkPet', 'chkAmigo'].forEach(id => {
+    document.getElementById(id).addEventListener('change', calculate);
+    document.getElementById(id).addEventListener('input', calculate);
+  });
+
+  document.getElementById('btnHospMinus').addEventListener('click', () => {
+    const el = document.getElementById('hospedes');
+    el.value = Math.max(1, Number(el.value) - 1);
+    calculate();
+  });
+  document.getElementById('btnHospPlus').addEventListener('click', () => {
+    const el = document.getElementById('hospedes');
+    el.value = Math.min(12, Number(el.value) + 1);
+    calculate();
+  });
+
+  document.getElementById('btnCopyWa').addEventListener('click', copyWhatsApp);
+  document.getElementById('btnGoReserva').addEventListener('click', fillReservaFromCalc);
+  document.getElementById('btnEnviarReserva').addEventListener('click', enviarReserva);
+  document.getElementById('btnSyncTop').addEventListener('click', pullFromSheet);
+  document.getElementById('btnPullSheet').addEventListener('click', pullFromSheet);
+  document.getElementById('btnPushSheet').addEventListener('click', pushToSheet);
+
+  document.getElementById('btnAddSeason').addEventListener('click', () => {
+    readConfigFromUI();
+    config.seasons.push({ nome: 'Nova Temporada', inicio: '01-01', fim: '01-31', semana: 300, fds: 350, cabana6: 600, min: 2 });
+    renderConfigUI();
+  });
+  document.getElementById('btnAddSpecial').addEventListener('click', () => {
+    readConfigFromUI();
+    config.specials.push({ nome: 'Feriado', de: '2027-01-01', ate: '2027-01-02', diaria: 400, cabana6: 800, min: 2 });
+    renderConfigUI();
+  });
+  document.getElementById('btnSaveLocal').addEventListener('click', () => {
+    readConfigFromUI();
+    saveConfigLocal();
+    calculate();
+    showToast('Salvo neste aparelho!');
+  });
+  document.getElementById('btnResetDefault').addEventListener('click', () => {
+    if (!confirm('Restaurar todas as tarifas para o padrão inicial?')) return;
+    const url = config.scriptUrl;
+    config = structuredClone(DEFAULT_CONFIG);
+    config.scriptUrl = url;
+    saveConfigLocal();
+    renderConfigUI();
+    calculate();
+    showToast('Tarifas restauradas.');
+  });
+
+  renderConfigUI();
+  calculate();
+
+  if (config.scriptUrl) {
+    pullFromSheet();
+  }
+});
+</script>
+</body>
+</html>
