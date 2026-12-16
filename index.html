@@ -432,11 +432,13 @@
       color: #0369a1;
     }
     .cell-livre { background: #ffffff; color: #cbd5e1; }
-    .cell-conf { background: #dcfce7; color: #166534; font-weight: 700; cursor: pointer; }
-    .cell-pre { background: #fef3c7; color: #92400e; font-weight: 700; cursor: pointer; }
-    .cell-troca { background: #dbeafe; color: #1e40af; font-weight: 700; cursor: pointer; }
-    .cell-conflito { background: #fee2e2; color: #991b1b; font-weight: 800; cursor: pointer; }
-    .cell-saida { background: #f1f5f9; color: #64748b; font-weight: 600; }
+    .cell-entrada { background: #2e8b57; color: #ffffff; font-weight: 700; cursor: pointer; }
+    .cell-diaria { background: #d1fae5; color: #065f46; font-weight: 700; cursor: pointer; }
+    .cell-pre-entrada { background: #d97706; color: #ffffff; font-weight: 700; cursor: pointer; }
+    .cell-pre-diaria { background: #fef3c7; color: #92400e; font-weight: 700; cursor: pointer; }
+    .cell-troca { background: #fde047; color: #713f12; font-weight: 800; cursor: pointer; }
+    .cell-conflito { background: #dc2626; color: #ffffff; font-weight: 800; cursor: pointer; }
+    .cell-saida { background: #f5b7a5; color: #7c2d12; font-weight: 700; }
 
     /* CARDS DE RESERVAS CONFIRMADAS */
     .filter-bar {
@@ -571,7 +573,7 @@
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
           </svg>
-          @peroladorosa
+          peroladorosa
         </span>
       </div>
     </div>
@@ -825,11 +827,12 @@
       </div>
 
       <div class="mapa-legend">
-        <span class="leg-item" style="background:#dcfce7;color:#166534;">▶ Confirmado</span>
-        <span class="leg-item" style="background:#fef3c7;color:#92400e;">▶ Pré-reserva</span>
-        <span class="leg-item" style="background:#dbeafe;color:#1e40af;">◀▶ Troca</span>
-        <span class="leg-item" style="background:#f1f5f9;color:#64748b;">◀ Saída</span>
-        <span class="leg-item" style="background:#fee2e2;color:#991b1b;">⚠ Conflito</span>
+        <span class="leg-item" style="background:#2e8b57;color:#fff;border-color:#2e8b57;">▶ Entrada</span>
+        <span class="leg-item" style="background:#d1fae5;color:#065f46;">· Diárias</span>
+        <span class="leg-item" style="background:#d97706;color:#fff;border-color:#d97706;">▶ Pré-reserva</span>
+        <span class="leg-item" style="background:#f5b7a5;color:#7c2d12;">◀ Saída</span>
+        <span class="leg-item" style="background:#fde047;color:#713f12;">◀▶ Troca</span>
+        <span class="leg-item" style="background:#dc2626;color:#fff;border-color:#dc2626;">⚠ Conflito</span>
       </div>
 
       <p class="hint">🔒 Mapa somente para visualização (sincronizado com a aba <strong>Reservas 26/27</strong>). Para alterar ou cancelar, use a aba <strong>Reservas</strong>.</p>
@@ -857,11 +860,11 @@
   <!-- ABA 4: RESERVAS CONFIRMADAS (BLOQUEADA POR PIN) -->
   <section id="tab-lista" class="panel">
     <div class="lock-banner" id="lockBannerLista">
-      <span id="lockStatusListaText">🔒 Área restrita à equipe: desbloqueie com o PIN para ver, alterar ou cancelar reservas.</span>
+      <span id="lockStatusListaText">🔒 Modo leitura: desbloqueie com o PIN da equipe para alterar datas ou cancelar reservas.</span>
       <button class="btn btn-primary btn-sm" id="btnToggleLockLista">🔓 Desbloquear (PIN)</button>
     </div>
 
-    <div class="card" id="listaContentCard" style="display:none;">
+    <div class="card" id="listaContentCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
         <h2 style="margin:0;">Reservas Registradas (26/27)</h2>
         <button class="btn btn-outline btn-sm" id="btnLoadReservas">↻ Atualizar</button>
@@ -901,7 +904,7 @@
             </svg>
             Instagram
           </label>
-          <input type="text" id="cfgInsta" placeholder="@peroladorosa" class="lockable">
+          <input type="text" id="cfgInsta" placeholder="peroladorosa" class="lockable">
         </div>
         <div>
           <label for="cfgWhats">WhatsApp</label>
@@ -1054,7 +1057,7 @@ const DEFAULT_CONFIG = {
   scriptUrl: 'https://script.google.com/macros/s/AKfycbxM9o6UWeaybpWEGE0N-GymCMDmKWAhk4aoRFUXzQobBl-Nu2wE2_UWYDnVoqOYBZ4/exec',
   business: {
     nome: 'Residencial Pérola do Rosa',
-    instagram: '@peroladorosa',
+    instagram: 'peroladorosa',
     whatsapp: '(48) 9 9222-4410',
     endereco: 'Rua 41212, SN · Praia do Rosa, Imbituba – SC'
   },
@@ -1110,7 +1113,7 @@ function normalizeBusiness(b) {
     : src.endereco;
   return {
     nome: 'Residencial Pérola do Rosa',
-    instagram: src.instagram || DEFAULT_CONFIG.business.instagram,
+    instagram: String(src.instagram || DEFAULT_CONFIG.business.instagram).replace(/^@+/, ''),
     whatsapp: src.whatsapp || DEFAULT_CONFIG.business.whatsapp,
     endereco
   };
@@ -1435,14 +1438,14 @@ function renderMapa() {
       } else if (entradas.length === 1) {
         const r = entradas[0];
         const isPre = String(r.situacao || '').toLowerCase().includes('pré') || String(r.situacao || '').toLowerCase().includes('pre');
-        cls = isPre ? 'cell-pre' : 'cell-conf';
+        cls = isPre ? 'cell-pre-entrada' : 'cell-entrada';
         const nome = r.hospede ? r.hospede.split(' ')[0] : (isPre ? 'Pré-reserva' : 'Ocupado');
         txt = `▶ ${nome}`;
         info = r;
       } else if (diarias.length === 1) {
         const r = diarias[0];
         const isPre = String(r.situacao || '').toLowerCase().includes('pré') || String(r.situacao || '').toLowerCase().includes('pre');
-        cls = isPre ? 'cell-pre' : 'cell-conf';
+        cls = isPre ? 'cell-pre-diaria' : 'cell-diaria';
         txt = '·';
         info = r;
       } else if (saidas.length >= 1) {
@@ -1467,32 +1470,50 @@ function renderMapa() {
 
 async function loadReservasList(forcePrompt) {
   const url = config.scriptUrl || DEFAULT_CONFIG.scriptUrl;
-  let pin = config.pin;
-  if (!pin && forcePrompt) {
-    pin = ensurePin();
-  }
-  if (!pin) return;
+  if (!url) return;
+  const pin = config.pin;
 
-  showToast('Carregando reservas da planilha...');
+  if (forcePrompt) showToast('Atualizando reservas da planilha...');
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'get_reservas', pin })
-    });
-    const data = await res.json();
-    if (data && data.ok) {
-      fullReservas = (data.reservas || []).sort((a, b) => (a.checkin > b.checkin ? 1 : -1));
-      mapaReservas = fullReservas.filter(r => !String(r.situacao || '').toLowerCase().includes('cancel'));
+    if (pin) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'get_reservas', pin })
+      });
+      const data = await res.json();
+      if (data && data.ok) {
+        fullReservas = (data.reservas || []).sort((a, b) => (a.checkin > b.checkin ? 1 : -1));
+        mapaReservas = fullReservas.filter(r => !String(r.situacao || '').toLowerCase().includes('cancel'));
+        renderReservasList();
+        renderMapa();
+        if (forcePrompt) showToast(`${fullReservas.length} reservas carregadas.`);
+        return;
+      } else if (data && data.error === 'PIN_INVALIDO') {
+        config.pin = '';
+        isListaUnlocked = false;
+        saveConfigLocal();
+        applyListaLockState();
+      }
+    }
+
+    // Sem PIN salvo: carrega visualização pública (somente datas/cabana/situação, sem dados pessoais)
+    const resPub = await fetch(url + '?action=get_mapa');
+    const dataPub = await resPub.json();
+    if (dataPub && dataPub.ok) {
+      mapaReservas = dataPub.reservas || [];
+      fullReservas = mapaReservas.map(r => ({
+        hospede: 'Reserva registrada',
+        cabana: r.cabana,
+        checkin: r.checkin,
+        checkout: r.checkout,
+        noites: Math.max(1, Math.round((parseISO(r.checkout) - parseISO(r.checkin)) / 86400000)),
+        situacao: r.situacao || 'Confirmado',
+        isPublicOnly: true
+      })).sort((a, b) => (a.checkin > b.checkin ? 1 : -1));
       renderReservasList();
       renderMapa();
-      showToast(`${fullReservas.length} reservas carregadas.`);
-    } else if (data && data.error === 'PIN_INVALIDO') {
-      config.pin = '';
-      saveConfigLocal();
-      showToast('PIN incorreto! Tente novamente.');
-    } else {
-      showToast('Erro ao carregar reservas.');
+      if (forcePrompt) showToast('Reservas atualizadas (modo leitura).');
     }
   } catch (e) {
     showToast('Erro de conexão com a planilha.');
@@ -1529,14 +1550,15 @@ function renderReservasList() {
             <div class="res-meta">
               <strong>${r.cabana}</strong> · ${fmtDateBR(r.checkin)} a ${fmtDateBR(r.checkout)} (${r.noites} noites)
             </div>
+            ${!r.isPublicOnly ? `
             <div class="res-meta">
               Total: <strong>${fmtBRLInt(r.total)}</strong> · Recebido: ${fmtBRLInt(r.sinal)} · Canal: ${r.canal} · ${r.quem || '—'}
-            </div>
+            </div>` : ''}
             ${r.obs ? `<div class="res-meta" style="font-style:italic;">Obs: ${r.obs}</div>` : ''}
           </div>
           <span class="badge ${bCls}">${st}</span>
         </div>
-        ${!isCancel ? `
+        ${(!isCancel && isListaUnlocked && !r.isPublicOnly) ? `
         <div class="res-actions">
           <button class="btn btn-outline btn-sm" onclick="openEditModal(${realIdx})">📅 Trocar data / cabana</button>
           <button class="btn btn-danger btn-sm" onclick="cancelarReserva(${realIdx})">✕ Cancelar reserva</button>
@@ -1550,17 +1572,15 @@ function applyListaLockState() {
   const banner = document.getElementById('lockBannerLista');
   const statusText = document.getElementById('lockStatusListaText');
   const btn = document.getElementById('btnToggleLockLista');
-  const card = document.getElementById('listaContentCard');
 
   banner.classList.toggle('unlocked', isListaUnlocked);
   statusText.textContent = isListaUnlocked
-    ? '🔓 Acesso liberado para a equipe. Clique em "Bloquear" ao terminar.'
-    : '🔒 Área restrita à equipe: desbloqueie com o PIN para ver, alterar ou cancelar reservas.';
+    ? '🔓 Edição liberada para a equipe. Clique em "Bloquear" ao terminar.'
+    : '🔒 Modo leitura: desbloqueie com o PIN da equipe para alterar datas ou cancelar reservas.';
   btn.textContent = isListaUnlocked ? '🔒 Bloquear' : '🔓 Desbloquear (PIN)';
-  card.style.display = isListaUnlocked ? 'block' : 'none';
 
-  if (!isListaUnlocked) {
-    document.getElementById('reservasListContainer').innerHTML = '';
+  if (fullReservas.length) {
+    renderReservasList();
   }
 }
 
@@ -1782,8 +1802,7 @@ function renderConfigUI() {
 
 function readConfigFromUI() {
   config.scriptUrl = document.getElementById('cfgScriptUrl').value.trim();
-  let instaVal = document.getElementById('cfgInsta').value.trim() || DEFAULT_CONFIG.business.instagram;
-  if (instaVal && !instaVal.startsWith('@')) instaVal = '@' + instaVal;
+  let instaVal = (document.getElementById('cfgInsta').value.trim() || DEFAULT_CONFIG.business.instagram).replace(/^@+/, '');
   config.business = {
     nome: 'Residencial Pérola do Rosa',
     instagram: instaVal,
@@ -2010,7 +2029,7 @@ async function gerarPdfReserva() {
     doc.text('Residencial Pérola do Rosa', M + 22, y + 5.5);
 
     const biz = normalizeBusiness(config.business);
-    const instaTxt = biz.instagram.startsWith('@') ? biz.instagram : ('@' + biz.instagram);
+    const instaTxt = String(biz.instagram || 'peroladorosa').replace(/^@+/, '');
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
@@ -2266,7 +2285,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if (name === 'mapa') loadMapaData();
-  if (name === 'lista' && isListaUnlocked && !fullReservas.length) loadReservasList(false);
+  if (name === 'lista') loadReservasList(false);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
