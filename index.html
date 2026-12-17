@@ -299,6 +299,39 @@
       margin-top: 0.15rem;
     }
     .kpi.highlight .k-val { color: var(--accent); }
+    .kpi-edit-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-top: 0.15rem;
+    }
+    .kpi-edit-wrap span {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .kpi-edit-input {
+      width: 100%;
+      max-width: 130px;
+      font-size: 1.25rem !important;
+      font-weight: 800;
+      color: var(--accent) !important;
+      background: rgba(255,255,255,0.75) !important;
+      border: 1.5px dashed var(--accent) !important;
+      border-radius: 7px !important;
+      padding: 0.2rem 0.4rem !important;
+    }
+    .kpi-reset-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0.15rem 0.3rem;
+      text-decoration: underline;
+      display: none;
+    }
     .breakdown {
       border-top: 1px dashed var(--border);
       padding-top: 0.65rem;
@@ -642,8 +675,14 @@
     <div class="card" id="resultCard">
       <div class="kpi-grid">
         <div class="kpi highlight">
-          <div class="k-label">Total da estadia</div>
-          <div class="k-val" id="kpiTotal">R$ 0</div>
+          <div class="k-label" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>Total da estadia ✎</span>
+            <button type="button" class="kpi-reset-btn" id="btnResetTotal" title="Voltar ao valor da régua">↺ Régua</button>
+          </div>
+          <div class="kpi-edit-wrap">
+            <span>R$</span>
+            <input type="number" id="kpiTotalInput" class="kpi-edit-input" step="10" min="0" value="0">
+          </div>
         </div>
         <div class="kpi">
           <div class="k-label">Por pessoa / noite</div>
@@ -1096,6 +1135,7 @@ const DEFAULT_CONFIG = {
 let config = loadConfig();
 let calcMode = 'padrao';
 let lastCalc = null;
+let manualTotalOverride = null;
 let lastReservaId = '';
 let isConfigUnlocked = false;
 let isListaUnlocked = false;
@@ -1281,14 +1321,21 @@ function calculate() {
 
   const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet;
   const desconto = isAmigo ? subtotal * (Number(config.fees.descontoAmigo) / 100) : 0;
-  const total = Math.max(0, subtotal - desconto);
+  const totalRegua = Math.max(0, subtotal - desconto);
+  const hasManual = (manualTotalOverride !== null && !isNaN(manualTotalOverride));
+  const total = hasManual ? Math.max(0, manualTotalOverride) : totalRegua;
+  const ajusteManual = total - totalRegua;
   const sinal = total * (Number(config.fees.sinalPct) / 100);
 
   const mediaNoite = total / noites;
   const porPessoaTotal = total / hospedes;
   const porPessoaNoite = porPessoaTotal / noites;
 
-  document.getElementById('kpiTotal').textContent = fmtBRLInt(total);
+  const totalInputEl = document.getElementById('kpiTotalInput');
+  if (document.activeElement !== totalInputEl) {
+    totalInputEl.value = Math.round(total);
+  }
+  document.getElementById('btnResetTotal').style.display = hasManual ? 'inline-block' : 'none';
   document.getElementById('kpiNoites').textContent = noites;
   document.getElementById('kpiMediaNoite').textContent = fmtBRLInt(mediaNoite);
   document.getElementById('kpiPorPessoaNoite').textContent = fmtBRLInt(porPessoaNoite);
@@ -1301,6 +1348,11 @@ function calculate() {
   if (taxaLimpeza > 0) bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRLInt(taxaLimpeza)}</span></div>`;
   if (taxaPet > 0) bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRLInt(taxaPet)}</span></div>`;
   if (desconto > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRLInt(desconto)}</span></div>`;
+  if (hasManual && Math.round(ajusteManual) !== 0) {
+    const sinalAj = ajusteManual > 0 ? '+ ' : '− ';
+    const corAj = ajusteManual > 0 ? 'var(--accent)' : 'var(--ok)';
+    bHtml += `<div class="b-row" style="color:${corAj};font-weight:600;"><span>Ajuste manual (negociação)</span><span>${sinalAj}${fmtBRLInt(Math.abs(ajusteManual))}</span></div>`;
+  }
   bHtml += `
     <div class="b-row total"><span>Total da estadia</span><span>${fmtBRLInt(total)}</span></div>
     <div class="b-row" style="color:var(--accent);font-weight:700;"><span>Sinal (${config.fees.sinalPct}% na reserva)</span><span>${fmtBRLInt(sinal)}</span></div>
@@ -1314,6 +1366,8 @@ function calculate() {
   lastCalc = {
     inStr, outStr, noites, hospedes, cabanaSel, qtdCabanas, hasPet, isAmigo,
     somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto,
+    totalRegua: Math.round(totalRegua),
+    ajusteManual: Math.round(ajusteManual),
     total: Math.round(total), sinal: Math.round(sinal),
     porPessoaNoite: Math.round(porPessoaNoite),
     porPessoaTotal: Math.round(porPessoaTotal),
@@ -2181,6 +2235,15 @@ async function gerarPdfReserva() {
       doc.text(`Taxa pet: ${fmtBRL(config.fees.pet)}`, M + 132, ry);
       ry += 3.6;
     }
+    if (sameDatesAsCalc && dRows.length > 0 && dRows.length <= 6) {
+      const somaBasePdf = lastCalc.somaDiarias + (lastCalc.totalExtras || 0) + (r.pet === 'Sim' ? (config.fees.pet || 0) : 0);
+      const diffPdf = Math.round((r.total - somaBasePdf) * 100) / 100;
+      if (Math.abs(diffPdf) >= 1) {
+        const prefixDiff = diffPdf > 0 ? '+ ' : '- ';
+        doc.text(`Ajuste / acordo: ${prefixDiff}${fmtBRL(Math.abs(diffPdf))}`, M + 132, ry);
+        ry += 3.6;
+      }
+    }
 
     drawField('Regime', 'Somente hospedagem', M + 3, y + 16, 48);
     drawField('Pagamentos Recebidos', fmtBRL(r.sinal), M + 53, y + 16, 42);
@@ -2189,20 +2252,20 @@ async function gerarPdfReserva() {
     y = Math.max(y + 26, ry + 3);
 
     doc.setFillColor(...grayBg);
-    doc.rect(M, y, CW, 10, 'F');
+    doc.rect(M, y, CW, 13.5, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.2);
     doc.setTextColor(...muted);
-    doc.text('TOTAL DA RESERVA', M + 115, y + 4);
-    doc.text('SALDO A PAGAR NO CHECK-IN', W - M - 3, y + 4, { align: 'right' });
+    doc.text('TOTAL DA RESERVA', M + 102, y + 4.2);
+    doc.text(['SALDO A PAGAR', 'NO CHECK-IN'], W - M - 3, y + 3.6, { align: 'right', lineHeightFactor: 1.15 });
 
-    doc.setFontSize(10);
+    doc.setFontSize(10.5);
     doc.setTextColor(...navy);
-    doc.text(fmtBRL(r.total), M + 115, y + 8.4);
+    doc.text(fmtBRL(r.total), M + 102, y + 11.2);
     doc.setTextColor(...(saldo > 0 ? teal : [21, 128, 61]));
-    doc.text(fmtBRL(saldo), W - M - 3, y + 8.4, { align: 'right' });
+    doc.text(fmtBRL(saldo), W - M - 3, y + 11.2, { align: 'right' });
 
-    y += 10;
+    y += 13.5;
     doc.setDrawColor(...borderCol);
     doc.rect(M, b3Top, CW, y - b3Top);
     y += 4;
@@ -2311,24 +2374,33 @@ document.addEventListener('DOMContentLoaded', () => {
       if (calcMode === 'completa' && Number(document.getElementById('hospedes').value) < 6) {
         document.getElementById('hospedes').value = 6;
       }
+      manualTotalOverride = null;
       calculate();
     });
   });
 
+  const resetManualAndCalc = () => { manualTotalOverride = null; calculate(); };
   ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'chkPet', 'chkAmigo'].forEach(id => {
-    document.getElementById(id).addEventListener('change', calculate);
-    document.getElementById(id).addEventListener('input', calculate);
+    document.getElementById(id).addEventListener('change', resetManualAndCalc);
+    document.getElementById(id).addEventListener('input', resetManualAndCalc);
   });
+
+  document.getElementById('kpiTotalInput').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    manualTotalOverride = isNaN(v) ? null : Math.max(0, v);
+    calculate();
+  });
+  document.getElementById('btnResetTotal').addEventListener('click', resetManualAndCalc);
 
   document.getElementById('btnHospMinus').addEventListener('click', () => {
     const el = document.getElementById('hospedes');
     el.value = Math.max(1, Number(el.value) - 1);
-    calculate();
+    resetManualAndCalc();
   });
   document.getElementById('btnHospPlus').addEventListener('click', () => {
     const el = document.getElementById('hospedes');
     el.value = Math.min(12, Number(el.value) + 1);
-    calculate();
+    resetManualAndCalc();
   });
 
   document.getElementById('btnCopyWa').addEventListener('click', copyWhatsApp);
