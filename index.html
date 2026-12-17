@@ -86,8 +86,11 @@
       margin: 0.7rem auto 0;
       padding: 0 0.7rem;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 0.35rem;
+    }
+    @media (max-width: 560px) {
+      .tabs { grid-template-columns: repeat(3, 1fr); }
     }
     .tab-btn {
       border: 1px solid var(--border);
@@ -536,6 +539,58 @@
       flex-wrap: wrap;
     }
 
+    /* DASHBOARD EXECUTIVO */
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+    @media (max-width: 540px) {
+      .dash-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .dash-kpi {
+      border-radius: 10px;
+      padding: 0.7rem 0.75rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .dash-kpi .dk-lbl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .dash-kpi .dk-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 0.2rem;
+    }
+    .bar-list { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+    .bar-row { display: flex; flex-direction: column; gap: 0.18rem; }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .bar-head span:last-child { color: var(--muted); font-weight: 700; }
+    .bar-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+    .bar-fill.navy { background: #1e3a5f; }
+    .bar-fill.amber { background: #d97706; }
+
     /* MODAL */
     .modal-backdrop {
       position: fixed;
@@ -623,6 +678,7 @@
   <button class="tab-btn" data-tab="mapa">Mapa 🔒</button>
   <button class="tab-btn" data-tab="lista">Reservas 🔒</button>
   <button class="tab-btn" data-tab="config">Tarifas 🔒</button>
+  <button class="tab-btn" data-tab="dash">Dashboard 🔒</button>
 </nav>
 
 <main>
@@ -1079,6 +1135,72 @@
       <button class="btn btn-danger" id="btnResetDefault">Restaurar padrão</button>
     </div>
   </section>
+  <!-- ABA 6: DASHBOARD EXECUTIVO (BLOQUEADO POR PIN) -->
+  <section id="tab-dash" class="panel">
+    <div class="lock-banner" id="lockBannerDash">
+      <span id="lockStatusDashText">🔒 Área restrita: desbloqueie com o PIN da equipe para visualizar os indicadores financeiros e de hóspedes.</span>
+      <button class="btn btn-primary btn-sm" id="btnToggleLockDash">🔓 Desbloquear (PIN)</button>
+    </div>
+
+    <div id="dashContentWrap" style="display:none;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+          <h2 style="margin:0;">Dashboard Executivo</h2>
+          <button class="btn btn-outline btn-sm" id="btnReloadDash">↻ Atualizar dados</button>
+        </div>
+        <p class="hint">Indicadores calculados em tempo real das abas <strong>Reservas_App</strong> e <strong>Hospedes</strong> (somente reservas ativas).</p>
+
+        <div class="dash-kpi-grid">
+          <div class="dash-kpi" style="background:#f0fdfa;border-color:#99f6e4;">
+            <div class="dk-lbl">Faturamento ativo</div>
+            <div class="dk-val" id="dkFat" style="color:#0f766e;">R$ 0</div>
+          </div>
+          <div class="dash-kpi" style="background:#dcfce7;border-color:#bbf7d0;">
+            <div class="dk-lbl">Já recebido</div>
+            <div class="dk-val" id="dkRec" style="color:#166534;">R$ 0</div>
+          </div>
+          <div class="dash-kpi" style="background:#fef3c7;border-color:#fde68a;">
+            <div class="dk-lbl">Falta receber</div>
+            <div class="dk-val" id="dkFalta" style="color:#92400e;">R$ 0</div>
+          </div>
+          <div class="dash-kpi" style="background:#e0f2fe;border-color:#bae6fd;">
+            <div class="dk-lbl">Reservas ativas</div>
+            <div class="dk-val" id="dkRes" style="color:#0369a1;">0</div>
+          </div>
+          <div class="dash-kpi" style="background:#ede9fe;border-color:#ddd6fe;">
+            <div class="dk-lbl">Noites vendidas</div>
+            <div class="dk-val" id="dkNoites" style="color:#5b21b6;">0</div>
+          </div>
+          <div class="dash-kpi" style="background:#f1f5f9;border-color:#cbd5e1;">
+            <div class="dk-lbl">Hóspedes (base)</div>
+            <div class="dk-val" id="dkHosp" style="color:#1e3a5f;">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Hóspedes por Estado (UF)</h2>
+          <div class="bar-list" id="dashEstados"><p class="hint">Sem dados.</p></div>
+        </div>
+        <div class="card">
+          <h2>Distribuição por Sexo</h2>
+          <div class="bar-list" id="dashSexos"><p class="hint">Sem dados.</p></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Faturamento por Canal</h2>
+          <div class="bar-list" id="dashCanais"><p class="hint">Sem dados.</p></div>
+        </div>
+        <div class="card">
+          <h2>Desempenho por Cabana</h2>
+          <div class="bar-list" id="dashCabanas"><p class="hint">Sem dados.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- MODAL DE TROCA DE DATA / EDIÇÃO -->
@@ -1180,6 +1302,7 @@ let manualTotalOverride = null;
 let lastReservaId = '';
 let isConfigUnlocked = false;
 let isListaUnlocked = false;
+let isDashUnlocked = false;
 
 // Estado do Mapa e Lista de Reservas
 let mapaYear = new Date().getFullYear();
@@ -1943,6 +2066,7 @@ window.removeSpecial = function(idx) {
   readConfigFromUI();
   config.specials.splice(idx, 1);
   renderConfigUI();
+  applyDashLockState();
   calculate();
 };
 
@@ -2424,11 +2548,111 @@ async function gerarPdfReserva(reservaOverride) {
   }
 }
 
+/* ======================== DASHBOARD EXECUTIVO (BLOQUEADO POR PIN) ======================== */
+
+function applyDashLockState() {
+  const banner = document.getElementById('lockBannerDash');
+  const statusText = document.getElementById('lockStatusDashText');
+  const btn = document.getElementById('btnToggleLockDash');
+  const wrap = document.getElementById('dashContentWrap');
+
+  banner.classList.toggle('unlocked', isDashUnlocked);
+  statusText.textContent = isDashUnlocked
+    ? '🔓 Dashboard desbloqueado. Clique em "Bloquear" ao terminar.'
+    : '🔒 Área restrita: desbloqueie com o PIN da equipe para visualizar os indicadores financeiros e de hóspedes.';
+  btn.textContent = isDashUnlocked ? '🔒 Bloquear' : '🔓 Desbloquear (PIN)';
+  wrap.style.display = isDashUnlocked ? 'block' : 'none';
+}
+
+async function toggleDashLock() {
+  if (isDashUnlocked) {
+    isDashUnlocked = false;
+    applyDashLockState();
+    showToast('Dashboard bloqueado.');
+    return;
+  }
+  const typed = prompt('Digite o PIN da equipe (Mônica, Felipe e Marcos):');
+  if (!typed || !typed.trim()) return;
+  showToast('Verificando PIN...');
+  const ok = await verifyPinWithServer(typed.trim());
+  if (ok) {
+    config.pin = typed.trim();
+    saveConfigLocal();
+    isDashUnlocked = true;
+    applyDashLockState();
+    await loadDashboardData();
+  } else {
+    showToast('PIN incorreto! Acesso bloqueado.');
+  }
+}
+
+function renderBarList(elId, items, valueFormatter, colorClass) {
+  const el = document.getElementById(elId);
+  if (!items || !items.length) {
+    el.innerHTML = '<p class="hint">Nenhum dado registrado ainda.</p>';
+    return;
+  }
+  const maxVal = Math.max(...items.map(i => Number(i.val) || 0), 1);
+  el.innerHTML = items.map(item => {
+    const pct = Math.max(3, Math.round(((Number(item.val) || 0) / maxVal) * 100));
+    const rightTxt = item.sub ? `${valueFormatter(item.val)} · ${item.sub}` : valueFormatter(item.val);
+    return `
+      <div class="bar-row">
+        <div class="bar-head"><span>${item.label}</span><span>${rightTxt}</span></div>
+        <div class="bar-track"><div class="bar-fill ${colorClass || ''}" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadDashboardData() {
+  if (!isDashUnlocked) return;
+  const url = config.scriptUrl || DEFAULT_CONFIG.scriptUrl;
+  const pin = config.pin;
+  if (!url || !pin) return;
+
+  showToast('Carregando indicadores do Dashboard...');
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'get_dashboard', pin })
+    });
+    const data = await res.json();
+    if (data && data.ok && data.dashboard) {
+      const d = data.dashboard;
+      document.getElementById('dkFat').textContent = fmtBRLInt(d.kpis.faturamento);
+      document.getElementById('dkRec').textContent = fmtBRLInt(d.kpis.recebido);
+      document.getElementById('dkFalta').textContent = fmtBRLInt(d.kpis.falta);
+      document.getElementById('dkRes').textContent = d.kpis.reservasAtivas;
+      document.getElementById('dkNoites').textContent = d.kpis.noitesVendidas;
+      document.getElementById('dkHosp').textContent = d.kpis.totalHospedes;
+
+      renderBarList('dashEstados', d.estados, v => `${v} hósp.`, '');
+      renderBarList('dashSexos', d.sexos, v => `${v} hósp.`, 'navy');
+      renderBarList('dashCanais', d.canais, v => fmtBRLInt(v), 'navy');
+      renderBarList('dashCabanas', d.cabanas, v => fmtBRLInt(v), 'amber');
+      showToast('Dashboard atualizado!');
+    } else if (data && data.error === 'PIN_INVALIDO') {
+      config.pin = '';
+      isDashUnlocked = false;
+      saveConfigLocal();
+      applyDashLockState();
+      showToast('PIN incorreto!');
+    } else {
+      showToast('Atualize o Code.gs (ação get_dashboard) para carregar o Dashboard.');
+    }
+  } catch (e) {
+    showToast('Erro de conexão ao carregar Dashboard.');
+  }
+}
+
 function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if (name === 'mapa') loadMapaData();
   if (name === 'lista') loadReservasList(false);
+  if (name === 'dash' && isDashUnlocked) loadDashboardData();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2490,6 +2714,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnFormatSheets').addEventListener('click', formatSheetsNow);
   document.getElementById('btnToggleLock').addEventListener('click', toggleConfigLock);
   document.getElementById('btnToggleLockLista').addEventListener('click', toggleListaLock);
+  document.getElementById('btnToggleLockDash').addEventListener('click', toggleDashLock);
+  document.getElementById('btnReloadDash').addEventListener('click', loadDashboardData);
 
   // Mapa navigation
   document.getElementById('btnMapaPrev').addEventListener('click', () => {
