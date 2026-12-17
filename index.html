@@ -749,7 +749,7 @@
         </div>
       </div>
 
-      <div class="grid-3" style="margin-top:0.65rem;">
+      <div class="grid-2" style="margin-top:0.65rem;">
         <div>
           <label for="resDoc">Documento (CPF/RG)</label>
           <input type="text" id="resDoc" placeholder="000.000.000-00">
@@ -758,9 +758,50 @@
           <label for="resEmail">E-mail</label>
           <input type="email" id="resEmail" placeholder="hospede@email.com">
         </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:0.65rem;">
         <div>
-          <label for="resCidade">Cidade / UF</label>
-          <input type="text" id="resCidade" placeholder="Porto Alegre / RS">
+          <label for="resEstado">Estado (UF)</label>
+          <select id="resEstado">
+            <option value="Não informado">Não informado</option>
+            <option value="SC">SC — Santa Catarina</option>
+            <option value="RS">RS — Rio Grande do Sul</option>
+            <option value="PR">PR — Paraná</option>
+            <option value="SP">SP — São Paulo</option>
+            <option value="RJ">RJ — Rio de Janeiro</option>
+            <option value="MG">MG — Minas Gerais</option>
+            <option value="AC">AC — Acre</option>
+            <option value="AL">AL — Alagoas</option>
+            <option value="AP">AP — Amapá</option>
+            <option value="AM">AM — Amazonas</option>
+            <option value="BA">BA — Bahia</option>
+            <option value="CE">CE — Ceará</option>
+            <option value="DF">DF — Distrito Federal</option>
+            <option value="ES">ES — Espírito Santo</option>
+            <option value="GO">GO — Goiás</option>
+            <option value="MA">MA — Maranhão</option>
+            <option value="MT">MT — Mato Grosso</option>
+            <option value="MS">MS — Mato Grosso do Sul</option>
+            <option value="PA">PA — Pará</option>
+            <option value="PB">PB — Paraíba</option>
+            <option value="PE">PE — Pernambuco</option>
+            <option value="PI">PI — Piauí</option>
+            <option value="RN">RN — Rio Grande do Norte</option>
+            <option value="RO">RO — Rondônia</option>
+            <option value="RR">RR — Roraima</option>
+            <option value="SE">SE — Sergipe</option>
+            <option value="TO">TO — Tocantins</option>
+            <option value="Exterior">Exterior (Argentina / Uruguai / Outro)</option>
+          </select>
+        </div>
+        <div>
+          <label for="resSexo">Sexo</label>
+          <select id="resSexo">
+            <option value="Não informado">Não informado</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+          </select>
         </div>
       </div>
 
@@ -968,7 +1009,7 @@
         <button class="btn btn-primary edit-only" id="btnPushSheet">↑ Publicar na Planilha</button>
       </div>
       <div style="margin-top:0.6rem;">
-        <button class="btn btn-outline edit-only" id="btnFormatSheets">🎨 Corrigir colunas e formatar Reservas_App</button>
+        <button class="btn btn-outline edit-only" id="btnFormatSheets">🎨 Criar/Atualizar Tarifas, Dashboard e Formatação</button>
       </div>
     </div>
 
@@ -1615,10 +1656,12 @@ function renderReservasList() {
           </div>
           <span class="badge ${bCls}">${st}</span>
         </div>
-        ${(!isCancel && isListaUnlocked && !r.isPublicOnly) ? `
+        ${(isListaUnlocked && !r.isPublicOnly) ? `
         <div class="res-actions">
+          <button class="btn btn-pdf btn-sm" onclick="reemitirPdfReserva(${realIdx})">📄 PDF (2ª via)</button>
+          ${!isCancel ? `
           <button class="btn btn-outline btn-sm" onclick="openEditModal(${realIdx})">📅 Trocar data / cabana</button>
-          <button class="btn btn-danger btn-sm" onclick="cancelarReserva(${realIdx})">✕ Cancelar reserva</button>
+          <button class="btn btn-danger btn-sm" onclick="cancelarReserva(${realIdx})">✕ Cancelar reserva</button>` : ''}
         </div>` : ''}
       </div>
     `;
@@ -1980,7 +2023,7 @@ async function formatSheetsNow() {
       body: JSON.stringify({ action: 'format_sheets', pin })
     });
     const data = await res.json();
-    if (data && data.ok) showToast('Reservas_App e Hospedes corrigidas e formatadas!');
+    if (data && data.ok) showToast('Abas Tarifas, Dashboard, Reservas_App e Hospedes atualizadas!');
     else showToast('Erro ao formatar: verifique se atualizou o Code.gs.');
   } catch (e) {
     showToast('Erro de conexão com a planilha.');
@@ -2001,7 +2044,8 @@ function getReservaFormData() {
     contato: document.getElementById('resContato').value.trim(),
     documento: document.getElementById('resDoc').value.trim(),
     email: document.getElementById('resEmail').value.trim(),
-    cidade: document.getElementById('resCidade').value.trim(),
+    estado: document.getElementById('resEstado').value,
+    sexo: document.getElementById('resSexo').value,
     acompanhantes: document.getElementById('resAcompanhantes').value.trim(),
     cabana: document.getElementById('resCabana').value,
     checkin: inStr,
@@ -2052,13 +2096,45 @@ async function enviarReserva() {
 
 /* ======================== GERADOR DE PDF (PC + CELULAR CORRIGIDO) ======================== */
 
-async function gerarPdfReserva() {
+window.reemitirPdfReserva = function(idx) {
+  if (!isListaUnlocked) { showToast('Desbloqueie a aba Reservas com o PIN primeiro.'); return; }
+  const r = fullReservas[idx];
+  if (!r) return;
+  const pdfData = {
+    id: r.id || genReservaCode(),
+    hospede: r.hospede || '',
+    contato: r.contato || '',
+    documento: r.documento || '',
+    email: r.email || '',
+    estado: r.estado || 'Não informado',
+    sexo: r.sexo || 'Não informado',
+    acompanhantes: r.acompanhantes || '',
+    cabana: r.cabana || 'Rosa Norte',
+    checkin: r.checkin,
+    checkout: r.checkout,
+    noites: Number(r.noites) || 1,
+    adultos: Number(r.adultos) || 1,
+    criancas: Number(r.criancas) || 0,
+    pet: (r.pet === 'Sim' || Number(r.pet) > 0) ? 'Sim' : 'Não',
+    canal: r.canal || 'Direto',
+    formaPgto: r.formaPgto || r.pagamento || 'Pix',
+    total: Number(r.total) || 0,
+    sinal: Number(r.sinal) || 0,
+    quem: r.quem || '',
+    situacao: r.situacao || 'Confirmado',
+    obs: r.obs || ''
+  };
+  gerarPdfReserva(pdfData);
+};
+
+async function gerarPdfReserva(reservaOverride) {
   try {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       showToast('Carregando gerador de PDF... aguarde 2 segundos e clique novamente.');
       return;
     }
-    const r = getReservaFormData();
+    const isFromList = Boolean(reservaOverride && reservaOverride.hospede && reservaOverride.checkin);
+    const r = isFromList ? reservaOverride : getReservaFormData();
     if (!r.hospede) {
       showToast('Preencha ao menos o nome do hóspede para gerar o PDF.');
       return;
@@ -2187,8 +2263,9 @@ async function gerarPdfReserva() {
     drawField('Documento (CPF/RG)', r.documento || 'Não informado', M + 3 + cW4 * 2, y + 4.5, cW4 - 4);
     drawField('E-mail', r.email || 'Não informado', M + 3 + cW4 * 3, y + 4.5, cW4 - 4);
     y += 13;
-    drawField('Cidade / UF', r.cidade || 'Não informado', M + 3, y + 1.5, CW * 0.35);
-    const acompLines = drawField('Demais Hóspedes / Acompanhantes', r.acompanhantes || 'Não informado', M + 3 + CW * 0.38, y + 1.5, CW * 0.58);
+    drawField('Estado (UF)', r.estado || 'Não informado', M + 3, y + 1.5, 32);
+    drawField('Sexo', r.sexo || 'Não informado', M + 38, y + 1.5, 32);
+    const acompLines = drawField('Demais Hóspedes / Acompanhantes', r.acompanhantes || 'Não informado', M + 74, y + 1.5, CW - 77);
     y += 6.5 + acompLines * 3.5;
     doc.setDrawColor(...borderCol);
     doc.rect(M, b2Top, CW, y - b2Top);
@@ -2214,7 +2291,7 @@ async function gerarPdfReserva() {
     doc.setTextColor(...dark);
 
     let ry = y + 8.3;
-    const sameDatesAsCalc = lastCalc && lastCalc.inStr === r.checkin && lastCalc.outStr === r.checkout;
+    const sameDatesAsCalc = !isFromList && lastCalc && lastCalc.inStr === r.checkin && lastCalc.outStr === r.checkout;
     const dRows = (sameDatesAsCalc && lastCalc.dailyRows) ? lastCalc.dailyRows : [];
     if (dRows.length > 0 && dRows.length <= 6) {
       dRows.forEach(dr => {
@@ -2406,7 +2483,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnCopyWa').addEventListener('click', copyWhatsApp);
   document.getElementById('btnGoReserva').addEventListener('click', fillReservaFromCalc);
   document.getElementById('btnEnviarReserva').addEventListener('click', enviarReserva);
-  document.getElementById('btnGerarPdf').addEventListener('click', gerarPdfReserva);
+  document.getElementById('btnGerarPdf').addEventListener('click', () => gerarPdfReserva());
   document.getElementById('btnSyncTop').addEventListener('click', pullFromSheet);
   document.getElementById('btnPullSheet').addEventListener('click', pullFromSheet);
   document.getElementById('btnPushSheet').addEventListener('click', pushToSheet);
