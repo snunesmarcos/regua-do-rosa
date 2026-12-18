@@ -254,6 +254,26 @@
       margin-bottom: 0.85rem;
       display: none;
     }
+    .conflict-box {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+      padding: 0.75rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin-bottom: 0.85rem;
+      display: none;
+    }
+    .conflict-box.warn-other {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+    .conflict-item {
+      padding: 0.25rem 0;
+      border-bottom: 1px dashed rgba(0,0,0,0.1);
+    }
+    .conflict-item:last-child { border-bottom: none; }
     .lock-banner {
       display: flex;
       flex-wrap: wrap;
@@ -607,8 +627,10 @@
     .modal-box {
       background: #fff;
       border-radius: 14px;
-      max-width: 460px;
+      max-width: 480px;
       width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
       padding: 1.15rem;
       box-shadow: 0 12px 30px rgba(0,0,0,0.2);
     }
@@ -721,12 +743,40 @@
         </div>
       </div>
 
+      <div style="margin-top:0.75rem;">
+        <label for="canalCalc">Canal de reserva</label>
+        <select id="canalCalc">
+          <option value="Direto">Direto (sem desconto de canal)</option>
+          <option value="Airbnb">Airbnb</option>
+          <option value="Booking">Booking</option>
+        </select>
+      </div>
+
       <div class="checks">
         <label class="check-label"><input type="checkbox" id="chkPet"> Vai levar pet</label>
         <label class="check-label"><input type="checkbox" id="chkAmigo"> Desconto amigo</label>
+        <label class="check-label"><input type="checkbox" id="chkCrianca"> <span id="lblChkCrianca">Criança (0 a 10 anos)</span></label>
+        <label class="check-label"><input type="checkbox" id="chkCafe"> Café da manhã (pago na chegada)</label>
+      </div>
+
+      <div id="criancaWrap" style="display:none;margin-top:0.7rem;padding-top:0.65rem;border-top:1px dashed var(--border);">
+        <div class="grid-2" style="align-items:center;">
+          <div>
+            <label for="qtdCriancas" id="lblQtdCriancas">Qtd. crianças cortesia (0 a 10 anos)</label>
+            <div class="stepper">
+              <button type="button" id="btnCriMinus">−</button>
+              <input type="number" id="qtdCriancas" value="1" min="1" max="6">
+              <button type="button" id="btnCriPlus">+</button>
+            </div>
+          </div>
+          <div class="hint" id="hintCriancaRegra" style="margin:0;">
+            De 0 a 10 anos não paga estadia. A partir de 11 anos paga como adulto (incluir acima).
+          </div>
+        </div>
       </div>
     </div>
 
+    <div class="conflict-box" id="calcConflictBox"></div>
     <div class="warn-box" id="warnMinStay"></div>
 
     <div class="card" id="resultCard">
@@ -903,6 +953,14 @@
             <option value="Sim">Sim</option>
           </select>
         </div>
+      </div>
+
+      <div style="margin-top:0.65rem;">
+        <label for="resCafe">Café da manhã (pago na chegada)</label>
+        <select id="resCafe">
+          <option value="Não">Não</option>
+          <option value="Sim">Sim (pago na chegada)</option>
+        </select>
       </div>
 
       <div class="grid-2" style="margin-top:0.65rem;">
@@ -1097,6 +1155,22 @@
           <label for="cfgSinal">Sinal / depósito (%)</label>
           <input type="number" id="cfgSinal" min="0" max="100" class="lockable">
         </div>
+        <div>
+          <label for="cfgIdadeCrianca">Criança cortesia até (anos)</label>
+          <input type="number" id="cfgIdadeCrianca" min="0" max="17" class="lockable">
+        </div>
+        <div>
+          <label for="cfgCafe">Café da manhã / pessoa / dia (R$)</label>
+          <input type="number" id="cfgCafe" min="0" step="5" class="lockable">
+        </div>
+        <div>
+          <label for="cfgDescAirbnb">Desconto canal Airbnb (%)</label>
+          <input type="number" id="cfgDescAirbnb" min="0" max="50" step="1" class="lockable">
+        </div>
+        <div>
+          <label for="cfgDescBooking">Desconto canal Booking (%)</label>
+          <input type="number" id="cfgDescBooking" min="0" max="50" step="1" class="lockable">
+        </div>
       </div>
     </div>
 
@@ -1204,18 +1278,22 @@
   </section>
 </main>
 
-<!-- MODAL DE TROCA DE DATA / EDIÇÃO -->
+<!-- MODAL DE EDIÇÃO COMPLETA DA RESERVA -->
 <div class="modal-backdrop" id="editModal">
   <div class="modal-box">
-    <h3>Alterar Data / Cabana</h3>
+    <h3>Editar Reserva</h3>
     <p class="hint" id="editModalGuest"></p>
-    <div class="grid-2">
+    <div>
+      <label for="editNome">Nome do hóspede responsável</label>
+      <input type="text" id="editNome" placeholder="Nome completo">
+    </div>
+    <div class="grid-2" style="margin-top:0.6rem;">
       <div>
-        <label for="editIn">Novo Check-in</label>
+        <label for="editIn">Check-in</label>
         <input type="date" id="editIn">
       </div>
       <div>
-        <label for="editOut">Novo Check-out</label>
+        <label for="editOut">Check-out</label>
         <input type="date" id="editOut">
       </div>
     </div>
@@ -1225,6 +1303,7 @@
         <select id="editCabana">
           <option value="Rosa Norte">Rosa Norte</option>
           <option value="Lagoa do Meio">Lagoa do Meio</option>
+          <option value="Rosa Norte + Lagoa do Meio">Rosa Norte + Lagoa do Meio</option>
         </select>
       </div>
       <div>
@@ -1238,6 +1317,20 @@
     </div>
     <div class="grid-2" style="margin-top:0.6rem;">
       <div>
+        <label for="editAdultos">Adultos</label>
+        <input type="number" id="editAdultos" min="1" value="2">
+      </div>
+      <div>
+        <label for="editCriancas">Crianças</label>
+        <input type="number" id="editCriancas" min="0" value="0">
+      </div>
+    </div>
+    <div style="margin-top:0.6rem;">
+      <label for="editAcompanhantes">Demais hóspedes / acompanhantes</label>
+      <input type="text" id="editAcompanhantes" placeholder="Ex.: Maria Silva, Pedro (7 anos)">
+    </div>
+    <div class="grid-2" style="margin-top:0.6rem;">
+      <div>
         <label for="editTotal">Valor total (R$)</label>
         <input type="number" id="editTotal" step="10">
       </div>
@@ -1248,7 +1341,7 @@
     </div>
     <div class="btn-row" style="margin-top:0.9rem;">
       <button class="btn btn-outline" id="btnCloseModal">Cancelar</button>
-      <button class="btn btn-primary" id="btnConfirmEdit">Salvar alteração</button>
+      <button class="btn btn-primary" id="btnConfirmEdit">Salvar alterações</button>
     </div>
   </div>
 </div>
@@ -1273,7 +1366,11 @@ const DEFAULT_CONFIG = {
     limpeza: 0,
     pet: 50,
     descontoAmigo: 15,
-    sinalPct: 50
+    sinalPct: 50,
+    idadeCrianca: 10,
+    cafe: 35,
+    descontoAirbnb: 0,
+    descontoBooking: 0
   },
   seasons: [
     { nome: 'Alta Temporada (Verão)', inicio: '01-05', fim: '02-28', semana: 380, fds: 430, cabana6: 750, min: 2 },
@@ -1428,14 +1525,75 @@ function getNightRate(dateObj) {
   return { label: 'Padrão', rate: 300, min: 1 };
 }
 
+function checkCalcConflicts(inStr, outStr, cabanaSel) {
+  const box = document.getElementById('calcConflictBox');
+  if (!box) return;
+  if (!inStr || !outStr || outStr <= inStr || !Array.isArray(mapaReservas) || !mapaReservas.length) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+
+  const conflitos = mapaReservas.filter(r => {
+    const st = String(r.situacao || '').toLowerCase();
+    if (st.includes('cancel')) return false;
+    return r.checkin < outStr && r.checkout > inStr;
+  });
+
+  if (!conflitos.length) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+
+  const cabLower = String(cabanaSel || '').toLowerCase();
+  const temNaMesmaCabana = conflitos.some(r => {
+    const rc = String(r.cabana || '').toLowerCase();
+    return cabLower.includes('+') || rc.includes('+') || rc === cabLower;
+  });
+
+  box.className = 'conflict-box' + (temNaMesmaCabana ? '' : ' warn-other');
+  const titulo = temNaMesmaCabana
+    ? '⚠ Atenção: já existe reserva neste período na cabana selecionada!'
+    : 'ℹ Aviso: existe reserva neste período na outra cabana:';
+
+  const itensHtml = conflitos.map(r => {
+    const st = r.situacao || 'Confirmado';
+    const nome = r.hospede ? r.hospede : 'Reserva registrada (desbloqueie o PIN para ver o nome)';
+    return `<div class="conflict-item"><strong>${st}</strong> · <strong>${r.cabana}</strong> — ${nome} (${fmtDateBR(r.checkin)} a ${fmtDateBR(r.checkout)})</div>`;
+  }).join('');
+
+  box.innerHTML = `<div style="font-weight:800;margin-bottom:0.3rem;">${titulo}</div>${itensHtml}`;
+  box.style.display = 'block';
+}
+
+function updateCriancaLabels() {
+  const idadeMax = Number(config.fees.idadeCrianca ?? 10);
+  const lbl1 = document.getElementById('lblChkCrianca');
+  const lbl2 = document.getElementById('lblQtdCriancas');
+  const hint = document.getElementById('hintCriancaRegra');
+  if (lbl1) lbl1.textContent = `Criança (0 a ${idadeMax} anos)`;
+  if (lbl2) lbl2.textContent = `Qtd. crianças cortesia (0 a ${idadeMax} anos)`;
+  if (hint) hint.textContent = `De 0 a ${idadeMax} anos não paga estadia. A partir de ${idadeMax + 1} anos paga como adulto (incluir acima).`;
+}
+
 function calculate() {
+  updateCriancaLabels();
   const inStr = document.getElementById('checkin').value;
   const outStr = document.getElementById('checkout').value;
   const hospedes = Math.max(1, parseInt(document.getElementById('hospedes').value || '1', 10));
   const cabanaSel = document.getElementById('cabanaCalc').value;
+  const canalSel = document.getElementById('canalCalc').value || 'Direto';
   const qtdCabanas = cabanaSel.includes('+') ? 2 : 1;
   const hasPet = document.getElementById('chkPet').checked;
   const isAmigo = document.getElementById('chkAmigo').checked;
+  const hasCrianca = document.getElementById('chkCrianca').checked;
+  const hasCafe = document.getElementById('chkCafe').checked;
+  const criancaWrap = document.getElementById('criancaWrap');
+  if (criancaWrap) criancaWrap.style.display = hasCrianca ? 'block' : 'none';
+  const qtdCriancas = hasCrianca ? Math.max(1, parseInt(document.getElementById('qtdCriancas').value || '1', 10)) : 0;
+
+  checkCalcConflicts(inStr, outStr, cabanaSel);
 
   const warnBox = document.getElementById('warnMinStay');
   const tbody = document.getElementById('dailyBody');
@@ -1486,11 +1644,19 @@ function calculate() {
 
   const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet;
   const desconto = isAmigo ? subtotal * (Number(config.fees.descontoAmigo) / 100) : 0;
-  const totalRegua = Math.max(0, subtotal - desconto);
+  let canalPct = 0;
+  if (canalSel === 'Airbnb') canalPct = Number(config.fees.descontoAirbnb) || 0;
+  else if (canalSel === 'Booking') canalPct = Number(config.fees.descontoBooking) || 0;
+  const descontoCanal = canalPct > 0 ? Math.max(0, subtotal - desconto) * (canalPct / 100) : 0;
+
+  const totalRegua = Math.max(0, subtotal - desconto - descontoCanal);
   const hasManual = (manualTotalOverride !== null && !isNaN(manualTotalOverride));
   const total = hasManual ? Math.max(0, manualTotalOverride) : totalRegua;
   const ajusteManual = total - totalRegua;
   const sinal = total * (Number(config.fees.sinalPct) / 100);
+
+  const cafeUnit = Number(config.fees.cafe) || 0;
+  const totalCafeChegada = hasCafe ? (cafeUnit * (hospedes + qtdCriancas) * noites) : 0;
 
   const mediaNoite = total / noites;
   const porPessoaTotal = total / hospedes;
@@ -1506,13 +1672,16 @@ function calculate() {
   document.getElementById('kpiPorPessoaNoite').textContent = fmtBRLInt(porPessoaNoite);
   document.getElementById('kpiPorPessoaTotal').textContent = fmtBRLInt(porPessoaTotal);
 
+  const idadeMax = Number(config.fees.idadeCrianca ?? 10);
   let bHtml = `
     <div class="b-row"><span>Diárias (${noites}x · ${cabanaSel})</span><span>${fmtBRLInt(somaDiarias)}</span></div>
   `;
   if (qtdExtras > 0) bHtml += `<div class="b-row"><span>Hóspedes extras (${qtdExtras} × ${noites} noites)</span><span>${fmtBRLInt(totalExtras)}</span></div>`;
+  if (qtdCriancas > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Criança(s) 0 a ${idadeMax} anos (${qtdCriancas})</span><span>Cortesia</span></div>`;
   if (taxaLimpeza > 0) bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRLInt(taxaLimpeza)}</span></div>`;
   if (taxaPet > 0) bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRLInt(taxaPet)}</span></div>`;
   if (desconto > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRLInt(desconto)}</span></div>`;
+  if (descontoCanal > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto canal ${canalSel} (${canalPct}%)</span><span>− ${fmtBRLInt(descontoCanal)}</span></div>`;
   if (hasManual && Math.round(ajusteManual) !== 0) {
     const sinalAj = ajusteManual > 0 ? '+ ' : '− ';
     const corAj = ajusteManual > 0 ? 'var(--accent)' : 'var(--ok)';
@@ -1522,6 +1691,12 @@ function calculate() {
     <div class="b-row total"><span>Total da estadia</span><span>${fmtBRLInt(total)}</span></div>
     <div class="b-row" style="color:var(--accent);font-weight:700;"><span>Sinal (${config.fees.sinalPct}% na reserva)</span><span>${fmtBRLInt(sinal)}</span></div>
   `;
+  if (hasCafe) {
+    const cafeDesc = cafeUnit > 0
+      ? `${fmtBRLInt(totalCafeChegada)} (${fmtBRLInt(cafeUnit)}/pessoa/dia)`
+      : 'A combinar';
+    bHtml += `<div class="b-row" style="color:#92400e;font-weight:700;background:#fffbeb;padding:0.35rem 0.5rem;border-radius:6px;margin-top:0.35rem;"><span>☕ Café da manhã (pago na chegada)</span><span>${cafeDesc}</span></div>`;
+  }
   document.getElementById('breakdown').innerHTML = bHtml;
 
   tbody.innerHTML = rows.map(r => `
@@ -1529,8 +1704,9 @@ function calculate() {
   `).join('');
 
   lastCalc = {
-    inStr, outStr, noites, hospedes, cabanaSel, qtdCabanas, hasPet, isAmigo,
-    somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto,
+    inStr, outStr, noites, hospedes, qtdCriancas, cabanaSel, canalSel, qtdCabanas, hasPet, isAmigo, hasCafe,
+    totalCafeChegada: Math.round(totalCafeChegada),
+    somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto, descontoCanal,
     totalRegua: Math.round(totalRegua),
     ajusteManual: Math.round(ajusteManual),
     total: Math.round(total), sinal: Math.round(sinal),
@@ -1543,23 +1719,28 @@ function calculate() {
 function copyWhatsApp() {
   if (!lastCalc) return;
   const c = lastCalc;
+  const idadeMax = Number(config.fees.idadeCrianca ?? 10);
+  const criTxt = c.qtdCriancas > 0 ? ` + ${c.qtdCriancas} criança(s) até ${idadeMax} anos (cortesia)` : '';
   const petTxt = c.hasPet ? ' + Pet' : '';
   const modoTxt = calcMode === 'completa' ? ' (Cabana completa até 6 hóspedes)' : '';
-  const msg = [
+  const lines = [
     `*Residencial Pérola do Rosa — Praia do Rosa/SC*`,
     `Orçamento de hospedagem${modoTxt}:`,
     ``,
     `• *Check-in:* ${fmtDateBR(c.inStr)} (a partir das 15:00)`,
     `• *Check-out:* ${fmtDateBR(c.outStr)} (até às 12:00 · ${c.noites} ${c.noites === 1 ? 'noite' : 'noites'})`,
     `• *Cabana:* ${c.cabanaSel}`,
-    `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'pessoa' : 'pessoas'}${petTxt}`,
+    `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'adulto' : 'adultos'}${criTxt}${petTxt}`,
     ``,
     `• *Valor total:* ${fmtBRLInt(c.total)}`,
     `• *Média por pessoa:* ${fmtBRLInt(c.porPessoaNoite)}/noite (${fmtBRLInt(c.porPessoaTotal)} no período)`,
-    `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRLInt(c.sinal)}`,
-    ``,
-    `Qualquer dúvida estamos à disposição!`
-  ].join('\n');
+    `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRLInt(c.sinal)}`
+  ];
+  if (c.hasCafe) {
+    lines.push(`• *Café da manhã (pago na chegada):* ${c.totalCafeChegada > 0 ? fmtBRLInt(c.totalCafeChegada) : 'Solicitado'}`);
+  }
+  lines.push(``, `Qualquer dúvida estamos à disposição!`);
+  const msg = lines.join('\n');
 
   navigator.clipboard.writeText(msg).then(() => {
     showToast('Orçamento copiado! Cole no WhatsApp.');
@@ -1574,8 +1755,11 @@ function fillReservaFromCalc() {
   document.getElementById('resCheckin').value = lastCalc.inStr;
   document.getElementById('resCheckout').value = lastCalc.outStr;
   document.getElementById('resCabana').value = lastCalc.cabanaSel;
+  document.getElementById('resCanal').value = lastCalc.canalSel || 'Direto';
   document.getElementById('resAdultos').value = lastCalc.hospedes;
+  document.getElementById('resCriancas').value = lastCalc.qtdCriancas || 0;
   document.getElementById('resPet').value = lastCalc.hasPet ? 'Sim' : 'Não';
+  document.getElementById('resCafe').value = lastCalc.hasCafe ? 'Sim' : 'Não';
   document.getElementById('resTotal').value = lastCalc.total;
   document.getElementById('resSinal').value = lastCalc.sinal;
   switchTab('reserva');
@@ -1599,6 +1783,7 @@ async function loadMapaData() {
         fullReservas = data.reservas || [];
         mapaReservas = fullReservas.filter(r => !String(r.situacao || '').toLowerCase().includes('cancel'));
         renderMapa();
+        calculate();
         return;
       }
     }
@@ -1607,6 +1792,7 @@ async function loadMapaData() {
     if (dataPub && dataPub.ok) {
       mapaReservas = dataPub.reservas || [];
       renderMapa();
+      calculate();
     }
   } catch (e) {
     document.getElementById('mapaBody').innerHTML = '<tr><td colspan="3" style="padding:1rem;color:var(--danger);">Erro ao carregar mapa da planilha.</td></tr>';
@@ -1784,7 +1970,7 @@ function renderReservasList() {
         <div class="res-actions">
           <button class="btn btn-pdf btn-sm" onclick="reemitirPdfReserva(${realIdx})">📄 PDF (2ª via)</button>
           ${!isCancel ? `
-          <button class="btn btn-outline btn-sm" onclick="openEditModal(${realIdx})">📅 Trocar data / cabana</button>
+          <button class="btn btn-outline btn-sm" onclick="openEditModal(${realIdx})">✏️ Editar reserva</button>
           <button class="btn btn-danger btn-sm" onclick="cancelarReserva(${realIdx})">✕ Cancelar reserva</button>` : ''}
         </div>` : ''}
       </div>
@@ -1834,11 +2020,15 @@ window.openEditModal = function(idx) {
   if (!isListaUnlocked) { showToast('Desbloqueie a aba Reservas com o PIN primeiro.'); return; }
   editingReserva = fullReservas[idx];
   if (!editingReserva) return;
-  document.getElementById('editModalGuest').textContent = `${editingReserva.hospede} (atual: ${fmtDateBR(editingReserva.checkin)} a ${fmtDateBR(editingReserva.checkout)})`;
+  document.getElementById('editModalGuest').textContent = `Reserva atual: ${fmtDateBR(editingReserva.checkin)} a ${fmtDateBR(editingReserva.checkout)} · ${editingReserva.cabana}`;
+  document.getElementById('editNome').value = editingReserva.hospede || '';
   document.getElementById('editIn').value = editingReserva.checkin;
   document.getElementById('editOut').value = editingReserva.checkout;
   document.getElementById('editCabana').value = editingReserva.cabana;
   document.getElementById('editStatus').value = editingReserva.situacao || 'Confirmado';
+  document.getElementById('editAdultos').value = editingReserva.adultos || 2;
+  document.getElementById('editCriancas').value = editingReserva.criancas || 0;
+  document.getElementById('editAcompanhantes').value = editingReserva.acompanhantes || '';
   document.getElementById('editTotal').value = editingReserva.total || 0;
   document.getElementById('editSinal').value = editingReserva.sinal || 0;
   document.getElementById('editModal').classList.add('open');
@@ -1850,10 +2040,14 @@ async function confirmarEdicaoReserva() {
   if (!pin) return;
 
   const novo = {
+    hospede: document.getElementById('editNome').value.trim() || editingReserva.hospede,
     checkin: document.getElementById('editIn').value,
     checkout: document.getElementById('editOut').value,
     cabana: document.getElementById('editCabana').value,
     situacao: document.getElementById('editStatus').value,
+    adultos: Math.max(1, Number(document.getElementById('editAdultos').value) || 1),
+    criancas: Math.max(0, Number(document.getElementById('editCriancas').value) || 0),
+    acompanhantes: document.getElementById('editAcompanhantes').value.trim(),
     total: Number(document.getElementById('editTotal').value) || 0,
     sinal: Number(document.getElementById('editSinal').value) || 0
   };
@@ -1993,6 +2187,10 @@ function renderConfigUI() {
   document.getElementById('cfgPet').value = config.fees.pet;
   document.getElementById('cfgAmigo').value = config.fees.descontoAmigo;
   document.getElementById('cfgSinal').value = config.fees.sinalPct;
+  document.getElementById('cfgIdadeCrianca').value = config.fees.idadeCrianca ?? 10;
+  document.getElementById('cfgCafe').value = config.fees.cafe ?? 35;
+  document.getElementById('cfgDescAirbnb').value = config.fees.descontoAirbnb ?? 0;
+  document.getElementById('cfgDescBooking').value = config.fees.descontoBooking ?? 0;
 
   const sBody = document.getElementById('cfgSeasonsBody');
   sBody.innerHTML = config.seasons.map((s, idx) => `
@@ -2039,7 +2237,11 @@ function readConfigFromUI() {
     limpeza: Number(document.getElementById('cfgLimpeza').value) || 0,
     pet: Number(document.getElementById('cfgPet').value) || 0,
     descontoAmigo: Number(document.getElementById('cfgAmigo').value) || 0,
-    sinalPct: Number(document.getElementById('cfgSinal').value) || 50
+    sinalPct: Number(document.getElementById('cfgSinal').value) || 50,
+    idadeCrianca: Math.max(0, Number(document.getElementById('cfgIdadeCrianca').value ?? 10)),
+    cafe: Math.max(0, Number(document.getElementById('cfgCafe').value) || 0),
+    descontoAirbnb: Math.max(0, Number(document.getElementById('cfgDescAirbnb').value) || 0),
+    descontoBooking: Math.max(0, Number(document.getElementById('cfgDescBooking').value) || 0)
   };
   document.querySelectorAll('[data-s]').forEach(el => {
     const idx = Number(el.dataset.s);
@@ -2179,6 +2381,7 @@ function getReservaFormData() {
     adultos: Number(document.getElementById('resAdultos').value) || 1,
     criancas: Number(document.getElementById('resCriancas').value) || 0,
     pet: document.getElementById('resPet').value,
+    cafe: document.getElementById('resCafe').value,
     canal: document.getElementById('resCanal').value,
     formaPgto: document.getElementById('resPgto').value,
     total: Number(document.getElementById('resTotal').value) || 0,
@@ -2479,8 +2682,8 @@ async function gerarPdfReserva(reservaOverride) {
     const petValTxt = fmtBRL(config.fees.pet || 50);
     const politica = [
       'Horários: Check-in a partir das 15:00 | Check-out até às 12:00.',
-      'Alimentação e Regras: Não servimos café da manhã. É permitido fumar somente nas áreas externas. Taxa pet de ' + petValTxt + ' por estadia (mediante aviso prévio).',
-      'Política de Crianças: Crianças de 0 a 6 anos são cortesia (1 cortesia a cada 2 adultos pagantes). Acima dessa faixa, consulte tarifa de hóspede extra.',
+      'Alimentação e Regras: ' + (r.cafe === 'Sim' ? 'Café da manhã solicitado (pago na chegada).' : 'Café da manhã opcional (pago na chegada).') + ' É permitido fumar somente nas áreas externas. Taxa pet de ' + petValTxt + ' por estadia (mediante aviso prévio).',
+      'Política de Crianças: Crianças de 0 a ' + (config.fees.idadeCrianca ?? 10) + ' anos são cortesia (não pagam estadia). A partir de ' + ((config.fees.idadeCrianca ?? 10) + 1) + ' anos pagam como adulto.',
       'Política de Cancelamento e Alterações:',
       '• Com 30 dias ou mais de antecedência do check-in: carta de crédito no valor pago para uso em até 12 meses (exceto feriados prolongados) ou reembolso com retenção de 20% de taxa administrativa.',
       '• Entre 29 e 7 dias de antecedência do check-in: carta de crédito para uso em até 12 meses (exceto feriados prolongados) com abatimento de 30%, não reembolsável em espécie.',
@@ -2682,9 +2885,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const resetManualAndCalc = () => { manualTotalOverride = null; calculate(); };
-  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'chkPet', 'chkAmigo'].forEach(id => {
+  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'canalCalc', 'chkPet', 'chkAmigo', 'chkCrianca', 'chkCafe', 'qtdCriancas'].forEach(id => {
     document.getElementById(id).addEventListener('change', resetManualAndCalc);
     document.getElementById(id).addEventListener('input', resetManualAndCalc);
+  });
+  document.getElementById('btnCriMinus').addEventListener('click', () => {
+    const el = document.getElementById('qtdCriancas');
+    el.value = Math.max(1, Number(el.value) - 1);
+    resetManualAndCalc();
+  });
+  document.getElementById('btnCriPlus').addEventListener('click', () => {
+    const el = document.getElementById('qtdCriancas');
+    el.value = Math.min(6, Number(el.value) + 1);
+    resetManualAndCalc();
   });
 
   document.getElementById('kpiTotalInput').addEventListener('input', (e) => {
