@@ -1,7 +1,7 @@
 {
   "id": "/regua-do-rosa/",
-  "name": "Régua do Rosa — Residencial Pérola do Rosa",
-  "short_name": "Régua do Rosa",
+  "name": "Pérola do Rosa — Residencial Pérola do Rosa",
+  "short_name": "Pérola do Rosa",
   "description": "Calculadora de tarifas, mapa de ocupação, reservas, PDF e dashboard do Residencial Pérola do Rosa.",
   "start_url": "/regua-do-rosa/",
   "scope": "/regua-do-rosa/",
