@@ -1,8 +1,0 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.snunesmarcos.twa",
-        "sha256_cert_fingerprints": ["87:07:B1:A9:9B:27:59:72:48:F1:30:EA:32:72:69:11:0C:EE:BA:0D:6B:A9:1E:92:32:B4:F4:B5:74:4C:92:BA"]
-      }
-    }]
