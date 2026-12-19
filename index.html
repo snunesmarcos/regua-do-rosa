@@ -938,7 +938,6 @@
         <label class="check-label"><input type="checkbox" id="chkCrianca"> <span id="lblChkCrianca">Criança (0 a 10 anos)</span></label>
         <label class="check-label"><input type="checkbox" id="chkCafe"> Café da manhã (pago na chegada)</label>
         <label class="check-label"><input type="checkbox" id="chkDecoracao"> Decoração romântica</label>
-        <label class="check-label"><input type="checkbox" id="chkCamaExtra"> Cama extra</label>
       </div>
 
       <div id="criancaWrap" style="display:none;margin-top:0.7rem;padding-top:0.65rem;border-top:1px dashed var(--border);">
@@ -1323,6 +1322,10 @@
           <input type="text" id="cfgPixHolder" placeholder="Ex.: Mônica P. M. Nunes · Nubank" class="lockable">
         </div>
       </div>
+      <div style="margin-top:0.6rem;">
+        <label for="cfgMapaLink">Link do Google Maps (localização da Pérola)</label>
+        <input type="url" id="cfgMapaLink" placeholder="https://maps.google.com/?q=..." class="lockable">
+      </div>
     </div>
 
     <div class="card">
@@ -1386,10 +1389,6 @@
         <div>
           <label for="cfgDecoracao">Decoração romântica / estadia (R$)</label>
           <input type="number" id="cfgDecoracao" min="0" step="10" class="lockable">
-        </div>
-        <div>
-          <label for="cfgCamaExtra">Cama extra / estadia (R$)</label>
-          <input type="number" id="cfgCamaExtra" min="0" step="10" class="lockable">
         </div>
       </div>
     </div>
@@ -1582,7 +1581,8 @@ const DEFAULT_CONFIG = {
     wifi: '',
     googleReview: '',
     pixKey: '',
-    pixHolder: ''
+    pixHolder: '',
+    mapaLink: 'https://www.google.com/maps/search/?api=1&query=Residencial+P%C3%A9rola+do+Rosa,+Imbituba+SC'
   },
   fees: {
     inclusos: 2,
@@ -1597,7 +1597,6 @@ const DEFAULT_CONFIG = {
     descontoBooking: 0,
     issPct: 0,
     decoracao: 180,
-    camaExtra: 80
   },
   seasons: [
     { nome: 'Alta Temporada (Verão)', inicio: '01-05', fim: '02-28', semana: 380, fds: 430, cabana6: 750, min: 2 },
@@ -1651,7 +1650,8 @@ function normalizeBusiness(b) {
     wifi: src.wifi || '',
     googleReview: src.googleReview || '',
     pixKey: src.pixKey || '',
-    pixHolder: src.pixHolder || ''
+    pixHolder: src.pixHolder || '',
+    mapaLink: src.mapaLink || DEFAULT_CONFIG.business.mapaLink
   };
 }
 
@@ -1712,10 +1712,8 @@ function fmtDateBR(str) {
 function genReservaCode() {
   const now = new Date();
   const yy = String(now.getFullYear()).slice(2);
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
   const rnd = String(Math.floor(1000 + Math.random() * 9000));
-  return `PR-${yy}${mm}${dd}-${rnd}`;
+  return `PR-${yy}-${rnd}`;
 }
 
 const DIAS_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -1816,7 +1814,7 @@ function updateCriancaLabels() {
   const hint = document.getElementById('hintCriancaRegra');
   if (lbl1) lbl1.textContent = `Criança (0 a ${idadeMax} anos)`;
   if (lbl2) lbl2.textContent = `Qtd. crianças cortesia (0 a ${idadeMax} anos)`;
-  if (hint) hint.textContent = `De 0 a ${idadeMax} anos não paga estadia. A partir de ${idadeMax + 1} anos paga como adulto (incluir acima).`;
+  if (hint) hint.textContent = `1 criança de 0 a ${idadeMax} anos é cortesia por cabana (a cada 2 adultos pagantes). Adicionais ou ${idadeMax + 1}+ anos pagam hóspede extra.`;
 }
 
 function calculate() {
@@ -1832,7 +1830,6 @@ function calculate() {
   const hasCrianca = document.getElementById('chkCrianca').checked;
   const hasCafe = document.getElementById('chkCafe').checked;
   const hasDecoracao = document.getElementById('chkDecoracao').checked;
-  const hasCamaExtra = document.getElementById('chkCamaExtra').checked;
   const orcNome = (document.getElementById('orcNome').value || '').trim();
   const orcContato = (document.getElementById('orcContato').value || '').trim();
   const orcValidade = document.getElementById('orcValidade').value || '48 horas';
@@ -1889,9 +1886,8 @@ function calculate() {
   const taxaLimpeza = Number(config.fees.limpeza) * qtdCabanas;
   const taxaPet = hasPet ? Number(config.fees.pet) : 0;
   const taxaDecoracao = hasDecoracao ? (Number(config.fees.decoracao) || 0) : 0;
-  const taxaCamaExtra = hasCamaExtra ? (Number(config.fees.camaExtra) || 0) : 0;
 
-  const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet + taxaDecoracao + taxaCamaExtra;
+  const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet + taxaDecoracao;
   const desconto = isAmigo ? subtotal * (Number(config.fees.descontoAmigo) / 100) : 0;
   let canalPct = 0;
   if (canalSel === 'Airbnb') canalPct = Number(config.fees.descontoAirbnb) || 0;
@@ -1932,7 +1928,6 @@ function calculate() {
   if (taxaLimpeza > 0) bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRLInt(taxaLimpeza)}</span></div>`;
   if (taxaPet > 0) bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRLInt(taxaPet)}</span></div>`;
   if (taxaDecoracao > 0) bHtml += `<div class="b-row"><span>Decoração romântica</span><span>${fmtBRLInt(taxaDecoracao)}</span></div>`;
-  if (taxaCamaExtra > 0) bHtml += `<div class="b-row"><span>Cama extra</span><span>${fmtBRLInt(taxaCamaExtra)}</span></div>`;
   if (desconto > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRLInt(desconto)}</span></div>`;
   if (descontoCanal > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto canal ${canalSel} (${canalPct}%)</span><span>− ${fmtBRLInt(descontoCanal)}</span></div>`;
   if (valorIss > 0) bHtml += `<div class="b-row" style="color:#b45309;"><span>ISS canal ${canalSel} (${issPct}%)</span><span>− ${fmtBRLInt(valorIss)}</span></div>`;
@@ -1959,7 +1954,7 @@ function calculate() {
 
   lastCalc = {
     inStr, outStr, noites, hospedes, qtdCriancas, cabanaSel, canalSel, qtdCabanas, hasPet, isAmigo, hasCafe,
-    hasDecoracao, hasCamaExtra, taxaDecoracao, taxaCamaExtra,
+    hasDecoracao, taxaDecoracao,
     orcNome, orcContato, orcValidade,
     totalCafeChegada: Math.round(totalCafeChegada),
     somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto, descontoCanal, issPct, valorIss,
@@ -1990,11 +1985,9 @@ function copyWhatsApp() {
     `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'adulto' : 'adultos'}${criTxt}${petTxt}`
   ];
   if (c.hasDecoracao) lines.push(`• *Extra:* Decoração romântica (${c.taxaDecoracao > 0 ? fmtBRLInt(c.taxaDecoracao) : 'incluída'})`);
-  if (c.hasCamaExtra) lines.push(`• *Extra:* Cama extra (${c.taxaCamaExtra > 0 ? fmtBRLInt(c.taxaCamaExtra) : 'incluída'})`);
   lines.push(
     ``,
     `• *Valor total:* ${fmtBRLInt(c.total)}`,
-    `• *Média por pessoa:* ${fmtBRLInt(c.porPessoaNoite)}/noite (${fmtBRLInt(c.porPessoaTotal)} no período)`,
     `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRLInt(c.sinal)}`
   );
   if (c.hasCafe) {
@@ -2030,7 +2023,6 @@ function fillReservaFromCalc() {
   document.getElementById('resSinal').value = lastCalc.sinal;
   const extrasObs = [];
   if (lastCalc.hasDecoracao) extrasObs.push('Decoração romântica');
-  if (lastCalc.hasCamaExtra) extrasObs.push('Cama extra');
   if (lastCalc.hasCafe) extrasObs.push('Café da manhã (pago na chegada)');
   if (extrasObs.length) {
     document.getElementById('resObs').value = 'Extras: ' + extrasObs.join(', ') + '.';
@@ -2254,7 +2246,6 @@ function renderReservasList() {
           <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pre', ${realIdx}, false)">📩 Pré-chegada</button>
           <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('boasvindas', ${realIdx}, false)">🔑 Boas-vindas / Wi-Fi</button>
           <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pos', ${realIdx}, false)">⭐ Pós-estadia</button>
-          <button class="btn btn-pix btn-sm" onclick="copyPixReserva(${realIdx})">💠 Copiar Pix</button>
         </div>` : ''}` : ''}
       </div>
     `;
@@ -2467,6 +2458,7 @@ function renderConfigUI() {
   document.getElementById('cfgGoogleReview').value = (config.business && config.business.googleReview) || '';
   document.getElementById('cfgPixKey').value = (config.business && config.business.pixKey) || '';
   document.getElementById('cfgPixHolder').value = (config.business && config.business.pixHolder) || '';
+  document.getElementById('cfgMapaLink').value = (config.business && config.business.mapaLink) || DEFAULT_CONFIG.business.mapaLink;
 
   document.getElementById('cfgInclusos').value = config.fees.inclusos;
   document.getElementById('cfgExtra').value = config.fees.extra;
@@ -2480,7 +2472,6 @@ function renderConfigUI() {
   document.getElementById('cfgDescBooking').value = config.fees.descontoBooking ?? 0;
   document.getElementById('cfgIssPct').value = config.fees.issPct ?? 0;
   document.getElementById('cfgDecoracao').value = config.fees.decoracao ?? 180;
-  document.getElementById('cfgCamaExtra').value = config.fees.camaExtra ?? 80;
 
   const sBody = document.getElementById('cfgSeasonsBody');
   sBody.innerHTML = config.seasons.map((s, idx) => `
@@ -2523,7 +2514,8 @@ function readConfigFromUI() {
     wifi: document.getElementById('cfgWifi').value.trim(),
     googleReview: document.getElementById('cfgGoogleReview').value.trim(),
     pixKey: document.getElementById('cfgPixKey').value.trim(),
-    pixHolder: document.getElementById('cfgPixHolder').value.trim()
+    pixHolder: document.getElementById('cfgPixHolder').value.trim(),
+    mapaLink: document.getElementById('cfgMapaLink').value.trim() || DEFAULT_CONFIG.business.mapaLink
   };
   config.fees = {
     inclusos: Number(document.getElementById('cfgInclusos').value) || 2,
@@ -2537,8 +2529,7 @@ function readConfigFromUI() {
     descontoAirbnb: Math.max(0, Number(document.getElementById('cfgDescAirbnb').value) || 0),
     descontoBooking: Math.max(0, Number(document.getElementById('cfgDescBooking').value) || 0),
     issPct: Math.max(0, Number(document.getElementById('cfgIssPct').value) || 0),
-    decoracao: Math.max(0, Number(document.getElementById('cfgDecoracao').value) || 0),
-    camaExtra: Math.max(0, Number(document.getElementById('cfgCamaExtra').value) || 0)
+    decoracao: Math.max(0, Number(document.getElementById('cfgDecoracao').value) || 0)
   };
   document.querySelectorAll('[data-s]').forEach(el => {
     const idx = Number(el.dataset.s);
@@ -2851,7 +2842,6 @@ async function gerarPdfOrcamento() {
     if (c.taxaLimpeza > 0) valRows.push(['Taxa de limpeza', fmtBRL(c.taxaLimpeza)]);
     if (c.taxaPet > 0) valRows.push(['Taxa pet', fmtBRL(c.taxaPet)]);
     if (c.hasDecoracao) valRows.push(['Decoração romântica', fmtBRL(c.taxaDecoracao)]);
-    if (c.hasCamaExtra) valRows.push(['Cama extra', fmtBRL(c.taxaCamaExtra)]);
     if (c.desconto > 0) valRows.push(['Desconto amigo', '- ' + fmtBRL(c.desconto)]);
 
     doc.setFontSize(9.2);
@@ -2876,14 +2866,6 @@ async function gerarPdfOrcamento() {
     doc.setTextColor(...navy);
     doc.text(fmtBRL(c.sinal), W - M - 4, y + 12.2, { align: 'right' });
     y += 22;
-
-    if (c.hasCafe) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.8);
-      doc.setTextColor(146, 64, 14);
-      doc.text('Café da manhã (opcional, pago na chegada): ' + (c.totalCafeChegada > 0 ? fmtBRL(c.totalCafeChegada) : 'Solicitado'), M + 3, y);
-      y += 7;
-    }
 
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(8);
@@ -3074,46 +3056,7 @@ async function gerarPdfReserva(reservaOverride) {
     drawField('Entrada / Sinal', `${pctEntrada}% (${fmtBRL(r.sinal)})`, M + 53, y + 4.5, 42);
     drawField('Qtd. Acomodações', qtdAcom, M + 98, y + 4.5, 32);
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.8);
-    doc.setTextColor(...muted);
-    doc.text('RESUMO DE VALORES', M + 132, y + 4.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.6);
-    doc.setTextColor(...dark);
-
     let ry = y + 8.3;
-    const sameDatesAsCalc = !isFromList && lastCalc && lastCalc.inStr === r.checkin && lastCalc.outStr === r.checkout;
-    const dRows = (sameDatesAsCalc && lastCalc.dailyRows) ? lastCalc.dailyRows : [];
-    if (dRows.length > 0 && dRows.length <= 6) {
-      dRows.forEach(dr => {
-        doc.text(`${dr.data} (${dr.dia}): ${fmtBRL(dr.val)}`, M + 132, ry);
-        ry += 3.6;
-      });
-    } else {
-      doc.text(`${r.noites} noite(s): ${fmtDateBR(r.checkin)} a ${fmtDateBR(r.checkout)}`, M + 132, ry);
-      ry += 3.6;
-      doc.text(`Valor fechado: ${fmtBRL(r.total)}`, M + 132, ry);
-      ry += 3.6;
-    }
-    if (sameDatesAsCalc && lastCalc.totalExtras > 0) {
-      doc.text(`Hóspedes extras: ${fmtBRL(lastCalc.totalExtras)}`, M + 132, ry);
-      ry += 3.6;
-    }
-    if (r.pet === 'Sim' && config.fees.pet > 0) {
-      doc.text(`Taxa pet: ${fmtBRL(config.fees.pet)}`, M + 132, ry);
-      ry += 3.6;
-    }
-    if (sameDatesAsCalc && dRows.length > 0 && dRows.length <= 6) {
-      const somaBasePdf = lastCalc.somaDiarias + (lastCalc.totalExtras || 0) + (r.pet === 'Sim' ? (config.fees.pet || 0) : 0);
-      const diffPdf = Math.round((r.total - somaBasePdf) * 100) / 100;
-      if (Math.abs(diffPdf) >= 1) {
-        const prefixDiff = diffPdf > 0 ? '+ ' : '- ';
-        doc.text(`Ajuste / acordo: ${prefixDiff}${fmtBRL(Math.abs(diffPdf))}`, M + 132, ry);
-        ry += 3.6;
-      }
-    }
-
     drawField('Regime', 'Somente hospedagem', M + 3, y + 16, 48);
     drawField('Pagamentos Recebidos', fmtBRL(r.sinal), M + 53, y + 16, 42);
     drawField('Pet', r.pet, M + 98, y + 16, 30);
@@ -3144,10 +3087,12 @@ async function gerarPdfReserva(reservaOverride) {
     drawSectionHeader('CONDIÇÕES GERAIS E POLÍTICA DO RESIDENCIAL PÉROLA DO ROSA');
 
     const petValTxt = fmtBRL(config.fees.pet || 50);
-    const politica = [
+    const politica = (Array.isArray(config.politicasPdf) && config.politicasPdf.length)
+      ? config.politicasPdf.map(t => String(t).replace('{PET_VALOR}', petValTxt))
+      : [
       'Horários: Check-in a partir das 15:00 | Check-out até às 12:00.',
-      'Alimentação e Regras: ' + (r.cafe === 'Sim' ? 'Café da manhã solicitado (pago na chegada).' : 'Café da manhã opcional (pago na chegada).') + ' É permitido fumar somente nas áreas externas. Taxa pet de ' + petValTxt + ' por estadia (mediante aviso prévio).',
-      'Política de Crianças: Crianças de 0 a ' + (config.fees.idadeCrianca ?? 10) + ' anos são cortesia (não pagam estadia). A partir de ' + ((config.fees.idadeCrianca ?? 10) + 1) + ' anos pagam como adulto.',
+      'Regras: É permitido fumar somente nas áreas externas. Taxa pet de ' + petValTxt + ' por estadia (mediante aviso prévio).',
+      'Política de Crianças: 1 criança de 0 a 10 anos é cortesia por cabana (a cada 2 adultos pagantes). Crianças adicionais na mesma faixa etária ou a partir de 11 anos pagam tarifa de hóspede extra.',
       'Política de Cancelamento e Alterações:',
       '• Com 30 dias ou mais de antecedência do check-in: carta de crédito no valor pago para uso em até 12 meses (exceto feriados prolongados) ou reembolso com retenção de 20% de taxa administrativa.',
       '• Entre 29 e 7 dias de antecedência do check-in: carta de crédito para uso em até 12 meses (exceto feriados prolongados) com abatimento de 30%, não reembolsável em espécie.',
@@ -3339,8 +3284,23 @@ window.enviarMsgWhatsApp = function(tipo, idx, isFromToday) {
   const wifiTxt = biz.wifi ? `\n• *Wi-Fi:* ${biz.wifi}` : '';
   const reviewTxt = biz.googleReview ? `\n${biz.googleReview}` : '';
 
+  const customMsgs = config.mensagens || {};
+  const applyVars = (tpl) => String(tpl || '')
+    .replace(/\{NOME\}/g, nome)
+    .replace(/\{CABANA\}/g, r.cabana || '')
+    .replace(/\{CHECKIN\}/g, fmtDateBR(r.checkin))
+    .replace(/\{CHECKOUT\}/g, fmtDateBR(r.checkout))
+    .replace(/\{SALDO\}/g, saldo > 0 ? saldoTxt : 'Quitada')
+    .replace(/\{ENDERECO\}/g, biz.endereco || '')
+    .replace(/\{MAPA\}/g, biz.mapaLink || '')
+    .replace(/\{WIFI\}/g, biz.wifi || '')
+    .replace(/\{GOOGLE\}/g, biz.googleReview || '')
+    .replace(/\{INSTAGRAM\}/g, biz.instagram || 'peroladorosa');
+
   let msg = '';
-  if (tipo === 'pre') {
+  if (customMsgs[tipo]) {
+    msg = applyVars(customMsgs[tipo]);
+  } else if (tipo === 'pre') {
     msg = [
       `Olá, *${nome}*! Tudo bem? 😊`,
       `Faltam poucos dias para a sua estadia no *Residencial Pérola do Rosa* (cabana *${r.cabana}*).`,
@@ -3357,6 +3317,7 @@ window.enviarMsgWhatsApp = function(tipo, idx, isFromToday) {
       ``,
       `• *Cabana:* ${r.cabana}`,
       `• *Endereço:* ${biz.endereco}`,
+      biz.mapaLink ? `• *Localização (Google Maps):* ${biz.mapaLink}` : '',
       `• *Check-out:* ${fmtDateBR(r.checkout)} até às 12:00`,
       wifiTxt,
       ``,
@@ -3367,7 +3328,7 @@ window.enviarMsgWhatsApp = function(tipo, idx, isFromToday) {
       `Olá, *${nome}*! Muito obrigado por se hospedar no *Residencial Pérola do Rosa*! 💛`,
       `Esperamos que você tenha aproveitado muito a cabana *${r.cabana}* e a Praia do Rosa.`,
       ``,
-      `Se puder deixar uma avaliação rápida sobre a sua experiência, nos ajuda demais:${reviewTxt || ' (pode responder por aqui mesmo ou no Google!)'}`,
+      `Se puder deixar uma avaliação no Google contando como foi a sua experiência, nos ajuda demais:${reviewTxt || ' (adicione o link do Google na aba Tarifas)'}`,
       ``,
       `Quando voltar ao Rosa, conte com a gente. Siga @${biz.instagram} no Instagram! 🌊`
     ].join('\n');
@@ -3663,7 +3624,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const resetManualAndCalc = () => { manualTotalOverride = null; calculate(); };
-  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'canalCalc', 'chkPet', 'chkAmigo', 'chkCrianca', 'chkCafe', 'chkDecoracao', 'chkCamaExtra', 'qtdCriancas', 'orcNome', 'orcContato', 'orcValidade'].forEach(id => {
+  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'canalCalc', 'chkPet', 'chkAmigo', 'chkCrianca', 'chkCafe', 'chkDecoracao', 'qtdCriancas', 'orcNome', 'orcContato', 'orcValidade'].forEach(id => {
     document.getElementById(id).addEventListener('change', resetManualAndCalc);
     document.getElementById(id).addEventListener('input', resetManualAndCalc);
   });
