@@ -274,6 +274,77 @@
       border-bottom: 1px dashed rgba(0,0,0,0.1);
     }
     .conflict-item:last-child { border-bottom: none; }
+    /* CARD HOJE & AÇÕES RÁPIDAS */
+    .today-card {
+      background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);
+      border: 1.5px solid #99f6e4;
+      border-radius: var(--radius);
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .today-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .today-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .today-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    @media (max-width: 520px) {
+      .today-grid { grid-template-columns: 1fr; }
+    }
+    .today-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    .today-box strong { display: block; color: var(--muted); font-size: 0.7rem; text-transform: uppercase; margin-bottom: 0.15rem; }
+    .today-box .t-val { font-size: 0.92rem; font-weight: 800; color: var(--text); }
+    .today-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 0.45rem 0.6rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 0.35rem;
+      font-size: 0.82rem;
+    }
+    .today-actions {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .btn-wa-soft {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .btn-wa-soft:hover { background: #bbf7d0; }
+    .res-wa-bar {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+    }
     .lock-banner {
       display: flex;
       flex-wrap: wrap;
@@ -707,6 +778,27 @@
 <main>
   <!-- ABA 1: CALCULADORA -->
   <section id="tab-calc" class="panel active">
+    <div class="today-card" id="todayCard">
+      <div class="today-header">
+        <h2>📅 Hoje · <span id="todayDateLbl"></span></h2>
+        <span class="hint" style="margin:0;" id="todaySubLbl">Sincronizando movimentações...</span>
+      </div>
+      <div class="today-grid">
+        <div class="today-box">
+          <strong>Chegam hoje</strong>
+          <div class="t-val" id="todayInCount">0</div>
+        </div>
+        <div class="today-box">
+          <strong>Saem hoje</strong>
+          <div class="t-val" id="todayOutCount">0</div>
+        </div>
+        <div class="today-box">
+          <strong>Saldo a receber hoje</strong>
+          <div class="t-val" id="todayDueVal" style="color:var(--accent);">R$ 0</div>
+        </div>
+      </div>
+      <div id="todayList"></div>
+    </div>
     <div class="card">
       <div class="mode-switch">
         <button class="mode-btn active" id="modePadrao" data-mode="padrao">Por hóspede (base + extra)</button>
@@ -1113,6 +1205,16 @@
         <label for="cfgEndereco">Endereço</label>
         <input type="text" id="cfgEndereco" placeholder="Rua 41212, SN · Praia do Rosa, Imbituba – SC" class="lockable">
       </div>
+      <div class="grid-2" style="margin-top:0.6rem;">
+        <div>
+          <label for="cfgWifi">Rede / Senha Wi-Fi (para msg Boas-vindas)</label>
+          <input type="text" id="cfgWifi" placeholder="Ex.: PerolaDoRosa / senha123" class="lockable">
+        </div>
+        <div>
+          <label for="cfgGoogleReview">Link de avaliação Google (msg Pós-estadia)</label>
+          <input type="url" id="cfgGoogleReview" placeholder="https://g.page/r/..." class="lockable">
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -1358,7 +1460,9 @@ const DEFAULT_CONFIG = {
     nome: 'Residencial Pérola do Rosa',
     instagram: 'peroladorosa',
     whatsapp: '(48) 9 9222-4410',
-    endereco: 'Rua 41212, SN · Praia do Rosa, Imbituba – SC'
+    endereco: 'Rua 41212, SN · Praia do Rosa, Imbituba – SC',
+    wifi: '',
+    googleReview: ''
   },
   fees: {
     inclusos: 2,
@@ -1420,7 +1524,9 @@ function normalizeBusiness(b) {
     nome: 'Residencial Pérola do Rosa',
     instagram: String(src.instagram || DEFAULT_CONFIG.business.instagram).replace(/^@+/, ''),
     whatsapp: src.whatsapp || DEFAULT_CONFIG.business.whatsapp,
-    endereco
+    endereco,
+    wifi: src.wifi || '',
+    googleReview: src.googleReview || ''
   };
 }
 
@@ -1783,6 +1889,7 @@ async function loadMapaData() {
         fullReservas = data.reservas || [];
         mapaReservas = fullReservas.filter(r => !String(r.situacao || '').toLowerCase().includes('cancel'));
         renderMapa();
+        renderTodayCard();
         calculate();
         return;
       }
@@ -1792,6 +1899,7 @@ async function loadMapaData() {
     if (dataPub && dataPub.ok) {
       mapaReservas = dataPub.reservas || [];
       renderMapa();
+      renderTodayCard();
       calculate();
     }
   } catch (e) {
@@ -1969,10 +2077,17 @@ function renderReservasList() {
         ${(isListaUnlocked && !r.isPublicOnly) ? `
         <div class="res-actions">
           <button class="btn btn-pdf btn-sm" onclick="reemitirPdfReserva(${realIdx})">📄 PDF (2ª via)</button>
+          ${(!isCancel && isPre) ? `<button class="btn btn-primary btn-sm" onclick="confirmarSinalRapido(${realIdx})">✅ Confirmar Sinal</button>` : ''}
           ${!isCancel ? `
           <button class="btn btn-outline btn-sm" onclick="openEditModal(${realIdx})">✏️ Editar reserva</button>
           <button class="btn btn-danger btn-sm" onclick="cancelarReserva(${realIdx})">✕ Cancelar reserva</button>` : ''}
-        </div>` : ''}
+        </div>
+        ${!isCancel ? `
+        <div class="res-wa-bar">
+          <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pre', ${realIdx}, false)">📩 Pré-chegada</button>
+          <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('boasvindas', ${realIdx}, false)">🔑 Boas-vindas / Wi-Fi</button>
+          <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pos', ${realIdx}, false)">⭐ Pós-estadia</button>
+        </div>` : ''}` : ''}
       </div>
     `;
   }).join('');
@@ -2180,6 +2295,8 @@ function renderConfigUI() {
   document.getElementById('cfgInsta').value = (config.business && config.business.instagram) || DEFAULT_CONFIG.business.instagram;
   document.getElementById('cfgWhats').value = (config.business && config.business.whatsapp) || DEFAULT_CONFIG.business.whatsapp;
   document.getElementById('cfgEndereco').value = (config.business && config.business.endereco) || DEFAULT_CONFIG.business.endereco;
+  document.getElementById('cfgWifi').value = (config.business && config.business.wifi) || '';
+  document.getElementById('cfgGoogleReview').value = (config.business && config.business.googleReview) || '';
 
   document.getElementById('cfgInclusos').value = config.fees.inclusos;
   document.getElementById('cfgExtra').value = config.fees.extra;
@@ -2229,7 +2346,9 @@ function readConfigFromUI() {
     nome: 'Residencial Pérola do Rosa',
     instagram: instaVal,
     whatsapp: document.getElementById('cfgWhats').value.trim() || DEFAULT_CONFIG.business.whatsapp,
-    endereco: document.getElementById('cfgEndereco').value.trim() || DEFAULT_CONFIG.business.endereco
+    endereco: document.getElementById('cfgEndereco').value.trim() || DEFAULT_CONFIG.business.endereco,
+    wifi: document.getElementById('cfgWifi').value.trim(),
+    googleReview: document.getElementById('cfgGoogleReview').value.trim()
   };
   config.fees = {
     inclusos: Number(document.getElementById('cfgInclusos').value) || 2,
@@ -2849,6 +2968,196 @@ async function loadDashboardData() {
   } catch (e) {
     showToast('Erro de conexão ao carregar Dashboard.');
   }
+}
+
+
+/* ======================== CARD "HOJE" & WHATSAPP RÁPIDO ======================== */
+
+function cleanPhoneBR(tel) {
+  let digits = String(tel || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
+  return digits;
+}
+
+window.enviarMsgWhatsApp = function(tipo, idx, isFromToday) {
+  const srcList = isFromToday ? mapaReservas : fullReservas;
+  const r = srcList[idx];
+  if (!r) return;
+
+  const nome = (r.hospede || 'Hóspede').split(' ')[0];
+  const biz = normalizeBusiness(config.business);
+  const total = Number(r.total) || 0;
+  const sinal = Number(r.sinal) || 0;
+  const saldo = Math.max(0, total - sinal);
+  const saldoTxt = saldo > 0 ? fmtBRLInt(saldo) : 'quitado';
+  const wifiTxt = biz.wifi ? `\n• *Wi-Fi:* ${biz.wifi}` : '';
+  const reviewTxt = biz.googleReview ? `\n${biz.googleReview}` : '';
+
+  let msg = '';
+  if (tipo === 'pre') {
+    msg = [
+      `Olá, *${nome}*! Tudo bem? 😊`,
+      `Faltam poucos dias para a sua estadia no *Residencial Pérola do Rosa* (cabana *${r.cabana}*).`,
+      ``,
+      `• *Check-in:* ${fmtDateBR(r.checkin)} (a partir das 15:00)`,
+      `• *Check-out:* ${fmtDateBR(r.checkout)} (até às 12:00)`,
+      saldo > 0 ? `• *Saldo restante no check-in:* ${saldoTxt}` : `• *Pagamento:* Quitada ✅`,
+      ``,
+      `Qual será o seu horário previsto de chegada? Qualquer dúvida estamos à disposição!`
+    ].join('\n');
+  } else if (tipo === 'boasvindas') {
+    msg = [
+      `Seja muito bem-vindo(a) ao *Residencial Pérola do Rosa*, *${nome}*! 🌿✨`,
+      ``,
+      `• *Cabana:* ${r.cabana}`,
+      `• *Endereço:* ${biz.endereco}`,
+      `• *Check-out:* ${fmtDateBR(r.checkout)} até às 12:00`,
+      wifiTxt,
+      ``,
+      `Qualquer coisa que precisar durante a estadia, é só chamar aqui no WhatsApp. Aproveite o Rosa! 🌊`
+    ].filter(Boolean).join('\n');
+  } else if (tipo === 'pos') {
+    msg = [
+      `Olá, *${nome}*! Muito obrigado por se hospedar no *Residencial Pérola do Rosa*! 💛`,
+      `Esperamos que você tenha aproveitado muito a cabana *${r.cabana}* e a Praia do Rosa.`,
+      ``,
+      `Se puder deixar uma avaliação rápida sobre a sua experiência, nos ajuda demais:${reviewTxt || ' (pode responder por aqui mesmo ou no Google!)'}`,
+      ``,
+      `Quando voltar ao Rosa, conte com a gente. Siga @${biz.instagram} no Instagram! 🌊`
+    ].join('\n');
+  }
+
+  const phone = cleanPhoneBR(r.contato);
+  if (phone) {
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  } else {
+    navigator.clipboard.writeText(msg).then(() => {
+      showToast('Sem telefone cadastrado — mensagem copiada! Cole no WhatsApp.');
+    }).catch(() => {
+      prompt('Copie a mensagem para o WhatsApp:', msg);
+    });
+  }
+};
+
+window.confirmarSinalRapido = async function(idx) {
+  if (!isListaUnlocked) { showToast('Desbloqueie a aba Reservas com o PIN primeiro.'); return; }
+  const r = fullReservas[idx];
+  if (!r) return;
+  const total = Number(r.total) || 0;
+  const sugerido = Math.round(total * ((Number(config.fees.sinalPct) || 50) / 100));
+  const valStr = prompt(
+    `Confirmar recebimento do sinal de ${r.hospede}?\nTotal da reserva: ${fmtBRLInt(total)}\n\nInforme o valor recebido (R$):`,
+    String(r.sinal > 0 ? r.sinal : sugerido)
+  );
+  if (valStr === null) return;
+  const novoSinal = Math.max(0, Number(valStr.replace(',', '.')) || 0);
+  const pin = ensurePin();
+  if (!pin) return;
+
+  const novo = {
+    hospede: r.hospede,
+    checkin: r.checkin,
+    checkout: r.checkout,
+    cabana: r.cabana,
+    situacao: novoSinal >= total && total > 0 ? 'Pago' : 'Confirmado',
+    adultos: r.adultos || 2,
+    criancas: r.criancas || 0,
+    acompanhantes: r.acompanhantes || '',
+    total: total,
+    sinal: novoSinal
+  };
+
+  showToast('Confirmando sinal na planilha...');
+  try {
+    const res = await fetch(config.scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'update_reserva', pin, reserva: r, novo })
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      showToast('Sinal confirmado e reserva atualizada!');
+      await loadReservasList(false);
+    } else {
+      showToast('Não foi possível confirmar o sinal.');
+    }
+  } catch (e) {
+    showToast('Erro de conexão ao confirmar sinal.');
+  }
+};
+
+function renderTodayCard() {
+  const lbl = document.getElementById('todayDateLbl');
+  const sub = document.getElementById('todaySubLbl');
+  const listEl = document.getElementById('todayList');
+  if (!lbl || !listEl) return;
+
+  const now = new Date();
+  const todayIso = toISO(now);
+  const in3 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+  const in3Iso = toISO(in3);
+
+  lbl.textContent = fmtDateBR(todayIso);
+
+  const ativas = (mapaReservas || []).filter(r => !String(r.situacao || '').toLowerCase().includes('cancel'));
+  const chegam = ativas.filter(r => r.checkin === todayIso);
+  const saem = ativas.filter(r => r.checkout === todayIso);
+  const proximos = ativas.filter(r => r.checkin > todayIso && r.checkin <= in3Iso);
+
+  const saldoHoje = chegam.reduce((acc, r) => acc + Math.max(0, (Number(r.total) || 0) - (Number(r.sinal) || 0)), 0);
+
+  document.getElementById('todayInCount').textContent = chegam.length;
+  document.getElementById('todayOutCount').textContent = saem.length;
+  document.getElementById('todayDueVal').textContent = fmtBRLInt(saldoHoje);
+
+  if (!ativas.length) {
+    sub.textContent = 'Sem movimentações carregadas.';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const totalMov = chegam.length + saem.length + proximos.length;
+  sub.textContent = totalMov === 0 ? 'Dia tranquilo · nenhuma chegada/saída hoje' : `${totalMov} item(ns) no radar (hoje + 3 dias)`;
+
+  let itemsHtml = '';
+  chegam.forEach(r => {
+    const idx = mapaReservas.indexOf(r);
+    const saldo = Math.max(0, (Number(r.total) || 0) - (Number(r.sinal) || 0));
+    const nome = r.hospede || 'Reserva confirmada';
+    itemsHtml += `
+      <div class="today-item" style="border-left:3.5px solid #0f766e;">
+        <div><strong>▶ Chega hoje:</strong> ${nome} · <em>${r.cabana}</em>${saldo > 0 ? ` · <span style="color:#b45309;font-weight:700;">Cobrar ${fmtBRLInt(saldo)}</span>` : ' · ✅ Quitado'}</div>
+        <div class="today-actions">
+          <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('boasvindas', ${idx}, true)">💬 Boas-vindas</button>
+        </div>
+      </div>`;
+  });
+  saem.forEach(r => {
+    const idx = mapaReservas.indexOf(r);
+    const nome = r.hospede || 'Reserva';
+    itemsHtml += `
+      <div class="today-item" style="border-left:3.5px solid #ea580c;">
+        <div><strong>◀ Sai hoje (12h):</strong> ${nome} · <em>${r.cabana}</em></div>
+        <div class="today-actions">
+          <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pos', ${idx}, true)">⭐ Pós-estadia</button>
+        </div>
+      </div>`;
+  });
+  proximos.forEach(r => {
+    const idx = mapaReservas.indexOf(r);
+    const nome = r.hospede || 'Reserva';
+    const isPre = String(r.situacao || '').toLowerCase().includes('pré') || String(r.situacao || '').toLowerCase().includes('pre');
+    itemsHtml += `
+      <div class="today-item" style="border-left:3.5px solid ${isPre ? '#d97706' : '#0284c7'};">
+        <div><strong>⏳ Chega ${fmtDateBR(r.checkin).slice(0,5)}:</strong> ${nome} · <em>${r.cabana}</em>${isPre ? ' · <span class="badge badge-warn">Pré-reserva</span>' : ''}</div>
+        <div class="today-actions">
+          <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pre', ${idx}, true)">📩 Pré-chegada</button>
+        </div>
+      </div>`;
+  });
+
+  listEl.innerHTML = itemsHtml;
 }
 
 function switchTab(name) {
