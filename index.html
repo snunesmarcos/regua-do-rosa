@@ -337,7 +337,63 @@
       border: 1px solid #86efac;
     }
     .btn-wa-soft:hover { background: #bbf7d0; }
-    .res-wa-bar {
+    .hk-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      margin-bottom: 0.55rem;
+    }
+    .hk-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.38rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hk-chip.pronta { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .hk-chip.suja { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .free-dates-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+    }
+    .btn-free {
+      background: #fff;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.28rem 0.55rem;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-free:hover { background: var(--accent-soft); }
+    .btn-pix {
+      background: #0ea5e9;
+      color: #fff;
+    }
+    .btn-pix:hover { background: #0284c7; }
+    .rec-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 0.48rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      margin-top: 0.45rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+        .res-wa-bar {
       display: flex;
       gap: 0.4rem;
       flex-wrap: wrap;
@@ -797,6 +853,14 @@
           <div class="t-val" id="todayDueVal" style="color:var(--accent);">R$ 0</div>
         </div>
       </div>
+      <div class="hk-bar">
+        <button type="button" class="hk-chip pronta" id="hkRosaNorte" onclick="toggleHousekeeping('Rosa Norte')">
+          <span>🏠 Rosa Norte</span><span id="hkLblRN">✅ Pronta</span>
+        </button>
+        <button type="button" class="hk-chip pronta" id="hkLagoa" onclick="toggleHousekeeping('Lagoa do Meio')">
+          <span>🏠 Lagoa do Meio</span><span id="hkLblLM">✅ Pronta</span>
+        </button>
+      </div>
       <div id="todayList"></div>
     </div>
     <div class="card">
@@ -929,8 +993,9 @@
         <button class="btn btn-wa" id="btnCopyWa">💬 WhatsApp</button>
         <button class="btn btn-pdf" id="btnPdfOrc">📄 PDF Orçamento</button>
       </div>
-      <div style="margin-top:0.55rem;">
-        <button class="btn btn-primary" id="btnGoReserva">Aprovou? Registrar Reserva / PDF →</button>
+      <div class="btn-row" style="margin-top:0.55rem;">
+        <button class="btn btn-pix" id="btnCopyPixOrc">💠 Copiar Pix (Sinal)</button>
+        <button class="btn btn-primary" id="btnGoReserva">Aprovou? Registrar →</button>
       </div>
     </div>
 
@@ -975,6 +1040,10 @@
           <label for="resContato">WhatsApp / Telefone *</label>
           <input type="tel" id="resContato" placeholder="(48) 99999-9999">
         </div>
+      </div>
+      <div class="rec-banner" id="returningGuestBanner">
+        <span id="returningGuestText"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnFillReturning">Preencher dados anteriores</button>
       </div>
 
       <div class="grid-2" style="margin-top:0.65rem;">
@@ -1244,6 +1313,16 @@
           <input type="url" id="cfgGoogleReview" placeholder="https://g.page/r/..." class="lockable">
         </div>
       </div>
+      <div class="grid-2" style="margin-top:0.6rem;">
+        <div>
+          <label for="cfgPixKey">Chave Pix (para botão Copiar Pix)</label>
+          <input type="text" id="cfgPixKey" placeholder="CNPJ, CPF, telefone ou e-mail" class="lockable">
+        </div>
+        <div>
+          <label for="cfgPixHolder">Titular / Banco da Chave Pix</label>
+          <input type="text" id="cfgPixHolder" placeholder="Ex.: Mônica P. M. Nunes · Nubank" class="lockable">
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -1254,9 +1333,7 @@
         <button class="btn btn-outline" id="btnPullSheet">↓ Puxar da Planilha</button>
         <button class="btn btn-primary edit-only" id="btnPushSheet">↑ Publicar na Planilha</button>
       </div>
-      <div style="margin-top:0.6rem;">
-        <button class="btn btn-outline edit-only" id="btnFormatSheets">🎨 Criar/Atualizar Tarifas, Dashboard e Formatação</button>
-      </div>
+
     </div>
 
     <div class="card">
@@ -1301,15 +1378,11 @@
         <div>
           <label for="cfgDescBooking">Desconto canal Booking (%)</label>
           <input type="number" id="cfgDescBooking" min="0" max="50" step="1" class="lockable">
-          <div>
-          <label for="cfgDecoracao">Decoração romântica / estadia (R$)</label>
-          <input type="number" id="cfgDecoracao" min="0" step="10" class="lockable">
         </div>
         <div>
-          <label for="cfgCamaExtra">Cama extra / estadia (R$)</label>
-          <input type="number" id="cfgCamaExtra" min="0" step="10" class="lockable">
+          <label for="cfgIssPct">ISS p/ Airbnb e Booking (%)</label>
+          <input type="number" id="cfgIssPct" min="0" max="20" step="0.5" class="lockable">
         </div>
-      </div>
         <div>
           <label for="cfgDecoracao">Decoração romântica / estadia (R$)</label>
           <input type="number" id="cfgDecoracao" min="0" step="10" class="lockable">
@@ -1507,7 +1580,9 @@ const DEFAULT_CONFIG = {
     whatsapp: '(48) 9 9222-4410',
     endereco: 'Rua 41212, SN · Praia do Rosa, Imbituba – SC',
     wifi: '',
-    googleReview: ''
+    googleReview: '',
+    pixKey: '',
+    pixHolder: ''
   },
   fees: {
     inclusos: 2,
@@ -1520,6 +1595,7 @@ const DEFAULT_CONFIG = {
     cafe: 35,
     descontoAirbnb: 0,
     descontoBooking: 0,
+    issPct: 0,
     decoracao: 180,
     camaExtra: 80
   },
@@ -1573,7 +1649,9 @@ function normalizeBusiness(b) {
     whatsapp: src.whatsapp || DEFAULT_CONFIG.business.whatsapp,
     endereco,
     wifi: src.wifi || '',
-    googleReview: src.googleReview || ''
+    googleReview: src.googleReview || '',
+    pixKey: src.pixKey || '',
+    pixHolder: src.pixHolder || ''
   };
 }
 
@@ -1716,7 +1794,18 @@ function checkCalcConflicts(inStr, outStr, cabanaSel) {
     return `<div class="conflict-item"><strong>${st}</strong> · <strong>${r.cabana}</strong> — ${nome} (${fmtDateBR(r.checkin)} a ${fmtDateBR(r.checkout)})</div>`;
   }).join('');
 
-  box.innerHTML = `<div style="font-weight:800;margin-bottom:0.3rem;">${titulo}</div>${itensHtml}`;
+  let freeHtml = '';
+  const noitesDesejadas = Math.max(1, Math.round((parseISO(outStr) - parseISO(inStr)) / 86400000));
+  if (temNaMesmaCabana) {
+    const livres = findNextFreeWindows(inStr, noitesDesejadas, 3);
+    if (livres.length) {
+      freeHtml = `<div style="margin-top:0.5rem;font-weight:700;font-size:0.78rem;color:#0f766e;">Próximas datas livres (${noitesDesejadas} noites):</div>` +
+        `<div class="free-dates-row">` +
+        livres.map(f => `<button type="button" class="btn-free" onclick="applyFreeWindow('${f.inStr}','${f.outStr}','${f.cabana}')">✓ ${fmtDateBR(f.inStr).slice(0,5)} a ${fmtDateBR(f.outStr).slice(0,5)} · ${f.cabana}</button>`).join('') +
+        `</div>`;
+    }
+  }
+  box.innerHTML = `<div style="font-weight:800;margin-bottom:0.3rem;">${titulo}</div>${itensHtml}${freeHtml}`;
   box.style.display = 'block';
 }
 
@@ -1808,8 +1897,10 @@ function calculate() {
   if (canalSel === 'Airbnb') canalPct = Number(config.fees.descontoAirbnb) || 0;
   else if (canalSel === 'Booking') canalPct = Number(config.fees.descontoBooking) || 0;
   const descontoCanal = canalPct > 0 ? Math.max(0, subtotal - desconto) * (canalPct / 100) : 0;
+  const issPct = (canalSel === 'Airbnb' || canalSel === 'Booking') ? (Number(config.fees.issPct) || 0) : 0;
+  const valorIss = issPct > 0 ? Math.max(0, subtotal - desconto - descontoCanal) * (issPct / 100) : 0;
 
-  const totalRegua = Math.max(0, subtotal - desconto - descontoCanal);
+  const totalRegua = Math.max(0, subtotal - desconto - descontoCanal - valorIss);
   const hasManual = (manualTotalOverride !== null && !isNaN(manualTotalOverride));
   const total = hasManual ? Math.max(0, manualTotalOverride) : totalRegua;
   const ajusteManual = total - totalRegua;
@@ -1844,6 +1935,7 @@ function calculate() {
   if (taxaCamaExtra > 0) bHtml += `<div class="b-row"><span>Cama extra</span><span>${fmtBRLInt(taxaCamaExtra)}</span></div>`;
   if (desconto > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRLInt(desconto)}</span></div>`;
   if (descontoCanal > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto canal ${canalSel} (${canalPct}%)</span><span>− ${fmtBRLInt(descontoCanal)}</span></div>`;
+  if (valorIss > 0) bHtml += `<div class="b-row" style="color:#b45309;"><span>ISS canal ${canalSel} (${issPct}%)</span><span>− ${fmtBRLInt(valorIss)}</span></div>`;
   if (hasManual && Math.round(ajusteManual) !== 0) {
     const sinalAj = ajusteManual > 0 ? '+ ' : '− ';
     const corAj = ajusteManual > 0 ? 'var(--accent)' : 'var(--ok)';
@@ -1870,7 +1962,7 @@ function calculate() {
     hasDecoracao, hasCamaExtra, taxaDecoracao, taxaCamaExtra,
     orcNome, orcContato, orcValidade,
     totalCafeChegada: Math.round(totalCafeChegada),
-    somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto, descontoCanal,
+    somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto, descontoCanal, issPct, valorIss,
     totalRegua: Math.round(totalRegua),
     ajusteManual: Math.round(ajusteManual),
     total: Math.round(total), sinal: Math.round(sinal),
@@ -2168,6 +2260,7 @@ function renderReservasList() {
           <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pre', ${realIdx}, false)">📩 Pré-chegada</button>
           <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('boasvindas', ${realIdx}, false)">🔑 Boas-vindas / Wi-Fi</button>
           <button class="btn btn-wa-soft btn-sm" onclick="enviarMsgWhatsApp('pos', ${realIdx}, false)">⭐ Pós-estadia</button>
+          <button class="btn btn-pix btn-sm" onclick="copyPixReserva(${realIdx})">💠 Copiar Pix</button>
         </div>` : ''}` : ''}
       </div>
     `;
@@ -2378,6 +2471,8 @@ function renderConfigUI() {
   document.getElementById('cfgEndereco').value = (config.business && config.business.endereco) || DEFAULT_CONFIG.business.endereco;
   document.getElementById('cfgWifi').value = (config.business && config.business.wifi) || '';
   document.getElementById('cfgGoogleReview').value = (config.business && config.business.googleReview) || '';
+  document.getElementById('cfgPixKey').value = (config.business && config.business.pixKey) || '';
+  document.getElementById('cfgPixHolder').value = (config.business && config.business.pixHolder) || '';
 
   document.getElementById('cfgInclusos').value = config.fees.inclusos;
   document.getElementById('cfgExtra').value = config.fees.extra;
@@ -2389,6 +2484,7 @@ function renderConfigUI() {
   document.getElementById('cfgCafe').value = config.fees.cafe ?? 35;
   document.getElementById('cfgDescAirbnb').value = config.fees.descontoAirbnb ?? 0;
   document.getElementById('cfgDescBooking').value = config.fees.descontoBooking ?? 0;
+  document.getElementById('cfgIssPct').value = config.fees.issPct ?? 0;
   document.getElementById('cfgDecoracao').value = config.fees.decoracao ?? 180;
   document.getElementById('cfgCamaExtra').value = config.fees.camaExtra ?? 80;
 
@@ -2431,7 +2527,9 @@ function readConfigFromUI() {
     whatsapp: document.getElementById('cfgWhats').value.trim() || DEFAULT_CONFIG.business.whatsapp,
     endereco: document.getElementById('cfgEndereco').value.trim() || DEFAULT_CONFIG.business.endereco,
     wifi: document.getElementById('cfgWifi').value.trim(),
-    googleReview: document.getElementById('cfgGoogleReview').value.trim()
+    googleReview: document.getElementById('cfgGoogleReview').value.trim(),
+    pixKey: document.getElementById('cfgPixKey').value.trim(),
+    pixHolder: document.getElementById('cfgPixHolder').value.trim()
   };
   config.fees = {
     inclusos: Number(document.getElementById('cfgInclusos').value) || 2,
@@ -2444,6 +2542,7 @@ function readConfigFromUI() {
     cafe: Math.max(0, Number(document.getElementById('cfgCafe').value) || 0),
     descontoAirbnb: Math.max(0, Number(document.getElementById('cfgDescAirbnb').value) || 0),
     descontoBooking: Math.max(0, Number(document.getElementById('cfgDescBooking').value) || 0),
+    issPct: Math.max(0, Number(document.getElementById('cfgIssPct').value) || 0),
     decoracao: Math.max(0, Number(document.getElementById('cfgDecoracao').value) || 0),
     camaExtra: Math.max(0, Number(document.getElementById('cfgCamaExtra').value) || 0)
   };
@@ -2760,7 +2859,6 @@ async function gerarPdfOrcamento() {
     if (c.hasDecoracao) valRows.push(['Decoração romântica', fmtBRL(c.taxaDecoracao)]);
     if (c.hasCamaExtra) valRows.push(['Cama extra', fmtBRL(c.taxaCamaExtra)]);
     if (c.desconto > 0) valRows.push(['Desconto amigo', '- ' + fmtBRL(c.desconto)]);
-    if (c.descontoCanal > 0) valRows.push(['Desconto canal (' + c.canalSel + ')', '- ' + fmtBRL(c.descontoCanal)]);
 
     doc.setFontSize(9.2);
     valRows.forEach(([k, v]) => {
@@ -3413,6 +3511,135 @@ function renderTodayCard() {
   listEl.innerHTML = itemsHtml;
 }
 
+
+/* ======================== DATAS LIVRES, PIX, LIMPEZA & HÓSPEDE RECORRENTE ======================== */
+
+function isRangeFree(inStr, outStr, cabana) {
+  const cabLower = String(cabana || '').toLowerCase();
+  return !(mapaReservas || []).some(r => {
+    const st = String(r.situacao || '').toLowerCase();
+    if (st.includes('cancel')) return false;
+    const rc = String(r.cabana || '').toLowerCase();
+    const sameCab = rc.includes('+') || cabLower.includes('+') || rc === cabLower;
+    return sameCab && r.checkin < outStr && r.checkout > inStr;
+  });
+}
+
+function findNextFreeWindows(startIso, noites, maxItems) {
+  const results = [];
+  const base = parseISO(startIso);
+  const cabanas = ['Rosa Norte', 'Lagoa do Meio'];
+  for (let offset = 1; offset <= 60 && results.length < maxItems; offset++) {
+    const dIn = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+    const dOut = new Date(dIn.getFullYear(), dIn.getMonth(), dIn.getDate() + noites);
+    const inStr = toISO(dIn);
+    const outStr = toISO(dOut);
+    for (const cab of cabanas) {
+      if (isRangeFree(inStr, outStr, cab)) {
+        const dup = results.some(x => x.inStr === inStr && x.cabana === cab);
+        if (!dup) {
+          results.push({ inStr, outStr, cabana: cab });
+          break;
+        }
+      }
+    }
+  }
+  return results;
+}
+
+window.applyFreeWindow = function(inStr, outStr, cabana) {
+  document.getElementById('checkin').value = inStr;
+  document.getElementById('checkout').value = outStr;
+  document.getElementById('cabanaCalc').value = cabana;
+  manualTotalOverride = null;
+  calculate();
+  showToast(`Datas alteradas p/ ${fmtDateBR(inStr)} a ${fmtDateBR(outStr)} (${cabana})`);
+};
+
+function copyPixMessage(valor, labelTipo, nomeHospede) {
+  const biz = normalizeBusiness(config.business);
+  if (!biz.pixKey) {
+    showToast('Cadastre sua Chave Pix na aba Tarifas > Dados do Residencial.');
+    return;
+  }
+  const saudacao = nomeHospede ? `Olá, *${nomeHospede.split(' ')[0]}*! ` : '';
+  const titular = biz.pixHolder ? `\n• *Titular:* ${biz.pixHolder}` : '';
+  const msg = `${saudacao}Seguem os dados do *Pix* para pagamento (${labelTipo}):\n\n• *Chave Pix:* ${biz.pixKey}${titular}\n• *Valor exato:* ${fmtBRL(valor)}\n\nAssim que realizar, por favor nos envie o comprovante por aqui!`;
+  navigator.clipboard.writeText(msg).then(() => {
+    showToast(`Pix (${fmtBRL(valor)}) copiado! Cole no WhatsApp.`);
+  }).catch(() => {
+    prompt('Copie os dados do Pix:', msg);
+  });
+}
+
+window.copyPixReserva = function(idx) {
+  const r = fullReservas[idx];
+  if (!r) return;
+  const total = Number(r.total) || 0;
+  const sinal = Number(r.sinal) || 0;
+  const saldo = Math.max(0, total - sinal);
+  const val = sinal > 0 ? saldo : Math.round(total * ((Number(config.fees.sinalPct) || 50) / 100));
+  const tipo = sinal > 0 ? 'saldo restante no check-in' : 'sinal da reserva';
+  copyPixMessage(val, tipo, r.hospede);
+};
+
+const HK_KEY = 'perola_hk_status_v1';
+function getHkState() {
+  try {
+    return JSON.parse(localStorage.getItem(HK_KEY) || '{}');
+  } catch (e) { return {}; }
+}
+function renderHousekeeping() {
+  const st = getHkState();
+  const map = [
+    { cab: 'Rosa Norte', btn: 'hkRosaNorte', lbl: 'hkLblRN' },
+    { cab: 'Lagoa do Meio', btn: 'hkLagoa', lbl: 'hkLblLM' }
+  ];
+  map.forEach(m => {
+    const isSuja = st[m.cab] === 'suja';
+    const b = document.getElementById(m.btn);
+    const l = document.getElementById(m.lbl);
+    if (!b || !l) return;
+    b.className = 'hk-chip ' + (isSuja ? 'suja' : 'pronta');
+    l.textContent = isSuja ? '🧹 Em limpeza' : '✅ Pronta';
+  });
+}
+window.toggleHousekeeping = function(cab) {
+  const st = getHkState();
+  st[cab] = st[cab] === 'suja' ? 'pronta' : 'suja';
+  localStorage.setItem(HK_KEY, JSON.stringify(st));
+  renderHousekeeping();
+  showToast(`${cab}: marcada como ${st[cab] === 'suja' ? 'Em limpeza' : 'Pronta p/ check-in'}.`);
+};
+
+let matchedReturningGuest = null;
+function checkReturningGuest() {
+  const banner = document.getElementById('returningGuestBanner');
+  const txt = document.getElementById('returningGuestText');
+  if (!banner || !Array.isArray(fullReservas) || !fullReservas.length) return;
+  const nomeQ = (document.getElementById('resNome').value || '').trim().toLowerCase();
+  const telQ = (document.getElementById('resContato').value || '').replace(/\D/g, '');
+  if (nomeQ.length < 3 && telQ.length < 6) {
+    banner.style.display = 'none';
+    matchedReturningGuest = null;
+    return;
+  }
+  const found = fullReservas.find(r => {
+    if (r.isPublicOnly) return false;
+    const rn = String(r.hospede || '').toLowerCase();
+    const rt = String(r.contato || '').replace(/\D/g, '');
+    return (nomeQ.length >= 3 && rn.includes(nomeQ)) || (telQ.length >= 6 && rt.includes(telQ));
+  });
+  if (found) {
+    matchedReturningGuest = found;
+    txt.textContent = `👤 Hóspede recorrente encontrado: ${found.hospede} (${found.contato || 'sem tel.'})`;
+    banner.style.display = 'flex';
+  } else {
+    matchedReturningGuest = null;
+    banner.style.display = 'none';
+  }
+}
+
 function switchTab(name) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
@@ -3482,13 +3709,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btnCopyWa').addEventListener('click', copyWhatsApp);
   document.getElementById('btnPdfOrc').addEventListener('click', gerarPdfOrcamento);
+  document.getElementById('btnCopyPixOrc').addEventListener('click', () => {
+    if (!lastCalc) calculate();
+    copyPixMessage(lastCalc.sinal, 'sinal da reserva (' + config.fees.sinalPct + '%)', lastCalc.orcNome);
+  });
+  document.getElementById('resNome').addEventListener('input', checkReturningGuest);
+  document.getElementById('resContato').addEventListener('input', checkReturningGuest);
+  document.getElementById('btnFillReturning').addEventListener('click', () => {
+    if (!matchedReturningGuest) return;
+    const g = matchedReturningGuest;
+    document.getElementById('resNome').value = g.hospede || '';
+    document.getElementById('resContato').value = g.contato || '';
+    if (g.documento) document.getElementById('resDoc').value = g.documento;
+    if (g.email) document.getElementById('resEmail').value = g.email;
+    if (g.estado) document.getElementById('resEstado').value = g.estado;
+    if (g.sexo) document.getElementById('resSexo').value = g.sexo;
+    if (g.pet) document.getElementById('resPet').value = (g.pet === 'Sim' || Number(g.pet) > 0) ? 'Sim' : 'Não';
+    document.getElementById('returningGuestBanner').style.display = 'none';
+    showToast('Dados anteriores preenchidos!');
+  });
+  renderHousekeeping();
   document.getElementById('btnGoReserva').addEventListener('click', fillReservaFromCalc);
   document.getElementById('btnEnviarReserva').addEventListener('click', enviarReserva);
   document.getElementById('btnGerarPdf').addEventListener('click', () => gerarPdfReserva());
   document.getElementById('btnSyncTop').addEventListener('click', pullFromSheet);
   document.getElementById('btnPullSheet').addEventListener('click', pullFromSheet);
   document.getElementById('btnPushSheet').addEventListener('click', pushToSheet);
-  document.getElementById('btnFormatSheets').addEventListener('click', formatSheetsNow);
   document.getElementById('btnToggleLock').addEventListener('click', toggleConfigLock);
   document.getElementById('btnToggleLockLista').addEventListener('click', toggleListaLock);
   document.getElementById('btnToggleLockDash').addEventListener('click', toggleDashLock);
