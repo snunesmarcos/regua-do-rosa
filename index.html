@@ -767,7 +767,7 @@
 </header>
 
 <nav class="tabs">
-  <button class="tab-btn active" data-tab="calc">Calculadora</button>
+  <button class="tab-btn active" data-tab="calc">Orçamento</button>
   <button class="tab-btn" data-tab="reserva">Registrar</button>
   <button class="tab-btn" data-tab="mapa">Mapa 🔒</button>
   <button class="tab-btn" data-tab="lista">Reservas 🔒</button>
@@ -844,11 +844,37 @@
         </select>
       </div>
 
+      <div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px dashed var(--border);">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:0.45rem;">Dados da proposta (opcional)</div>
+        <div class="grid-3">
+          <div>
+            <label for="orcNome">Nome do cliente</label>
+            <input type="text" id="orcNome" placeholder="Ex.: Maria">
+          </div>
+          <div>
+            <label for="orcContato">WhatsApp do cliente</label>
+            <input type="tel" id="orcContato" placeholder="(48) 99999-9999">
+          </div>
+          <div>
+            <label for="orcValidade">Validade do orçamento</label>
+            <select id="orcValidade">
+              <option value="24 horas">24 horas</option>
+              <option value="48 horas" selected>48 horas</option>
+              <option value="3 dias">3 dias</option>
+              <option value="7 dias">7 dias</option>
+              <option value="Sem validade definida">Sem validade</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       <div class="checks">
         <label class="check-label"><input type="checkbox" id="chkPet"> Vai levar pet</label>
         <label class="check-label"><input type="checkbox" id="chkAmigo"> Desconto amigo</label>
         <label class="check-label"><input type="checkbox" id="chkCrianca"> <span id="lblChkCrianca">Criança (0 a 10 anos)</span></label>
         <label class="check-label"><input type="checkbox" id="chkCafe"> Café da manhã (pago na chegada)</label>
+        <label class="check-label"><input type="checkbox" id="chkDecoracao"> Decoração romântica</label>
+        <label class="check-label"><input type="checkbox" id="chkCamaExtra"> Cama extra</label>
       </div>
 
       <div id="criancaWrap" style="display:none;margin-top:0.7rem;padding-top:0.65rem;border-top:1px dashed var(--border);">
@@ -900,8 +926,11 @@
       <div class="breakdown" id="breakdown"></div>
 
       <div class="btn-row">
-        <button class="btn btn-wa" id="btnCopyWa">Copiar p/ WhatsApp</button>
-        <button class="btn btn-primary" id="btnGoReserva">Registrar / PDF →</button>
+        <button class="btn btn-wa" id="btnCopyWa">💬 WhatsApp</button>
+        <button class="btn btn-pdf" id="btnPdfOrc">📄 PDF Orçamento</button>
+      </div>
+      <div style="margin-top:0.55rem;">
+        <button class="btn btn-primary" id="btnGoReserva">Aprovou? Registrar Reserva / PDF →</button>
       </div>
     </div>
 
@@ -1272,6 +1301,22 @@
         <div>
           <label for="cfgDescBooking">Desconto canal Booking (%)</label>
           <input type="number" id="cfgDescBooking" min="0" max="50" step="1" class="lockable">
+          <div>
+          <label for="cfgDecoracao">Decoração romântica / estadia (R$)</label>
+          <input type="number" id="cfgDecoracao" min="0" step="10" class="lockable">
+        </div>
+        <div>
+          <label for="cfgCamaExtra">Cama extra / estadia (R$)</label>
+          <input type="number" id="cfgCamaExtra" min="0" step="10" class="lockable">
+        </div>
+      </div>
+        <div>
+          <label for="cfgDecoracao">Decoração romântica / estadia (R$)</label>
+          <input type="number" id="cfgDecoracao" min="0" step="10" class="lockable">
+        </div>
+        <div>
+          <label for="cfgCamaExtra">Cama extra / estadia (R$)</label>
+          <input type="number" id="cfgCamaExtra" min="0" step="10" class="lockable">
         </div>
       </div>
     </div>
@@ -1474,7 +1519,9 @@ const DEFAULT_CONFIG = {
     idadeCrianca: 10,
     cafe: 35,
     descontoAirbnb: 0,
-    descontoBooking: 0
+    descontoBooking: 0,
+    decoracao: 180,
+    camaExtra: 80
   },
   seasons: [
     { nome: 'Alta Temporada (Verão)', inicio: '01-05', fim: '02-28', semana: 380, fds: 430, cabana6: 750, min: 2 },
@@ -1695,6 +1742,11 @@ function calculate() {
   const isAmigo = document.getElementById('chkAmigo').checked;
   const hasCrianca = document.getElementById('chkCrianca').checked;
   const hasCafe = document.getElementById('chkCafe').checked;
+  const hasDecoracao = document.getElementById('chkDecoracao').checked;
+  const hasCamaExtra = document.getElementById('chkCamaExtra').checked;
+  const orcNome = (document.getElementById('orcNome').value || '').trim();
+  const orcContato = (document.getElementById('orcContato').value || '').trim();
+  const orcValidade = document.getElementById('orcValidade').value || '48 horas';
   const criancaWrap = document.getElementById('criancaWrap');
   if (criancaWrap) criancaWrap.style.display = hasCrianca ? 'block' : 'none';
   const qtdCriancas = hasCrianca ? Math.max(1, parseInt(document.getElementById('qtdCriancas').value || '1', 10)) : 0;
@@ -1747,8 +1799,10 @@ function calculate() {
 
   const taxaLimpeza = Number(config.fees.limpeza) * qtdCabanas;
   const taxaPet = hasPet ? Number(config.fees.pet) : 0;
+  const taxaDecoracao = hasDecoracao ? (Number(config.fees.decoracao) || 0) : 0;
+  const taxaCamaExtra = hasCamaExtra ? (Number(config.fees.camaExtra) || 0) : 0;
 
-  const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet;
+  const subtotal = somaDiarias + totalExtras + taxaLimpeza + taxaPet + taxaDecoracao + taxaCamaExtra;
   const desconto = isAmigo ? subtotal * (Number(config.fees.descontoAmigo) / 100) : 0;
   let canalPct = 0;
   if (canalSel === 'Airbnb') canalPct = Number(config.fees.descontoAirbnb) || 0;
@@ -1786,6 +1840,8 @@ function calculate() {
   if (qtdCriancas > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Criança(s) 0 a ${idadeMax} anos (${qtdCriancas})</span><span>Cortesia</span></div>`;
   if (taxaLimpeza > 0) bHtml += `<div class="b-row"><span>Taxa de limpeza</span><span>${fmtBRLInt(taxaLimpeza)}</span></div>`;
   if (taxaPet > 0) bHtml += `<div class="b-row"><span>Taxa pet</span><span>${fmtBRLInt(taxaPet)}</span></div>`;
+  if (taxaDecoracao > 0) bHtml += `<div class="b-row"><span>Decoração romântica</span><span>${fmtBRLInt(taxaDecoracao)}</span></div>`;
+  if (taxaCamaExtra > 0) bHtml += `<div class="b-row"><span>Cama extra</span><span>${fmtBRLInt(taxaCamaExtra)}</span></div>`;
   if (desconto > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto amigo (${config.fees.descontoAmigo}%)</span><span>− ${fmtBRLInt(desconto)}</span></div>`;
   if (descontoCanal > 0) bHtml += `<div class="b-row" style="color:var(--ok);"><span>Desconto canal ${canalSel} (${canalPct}%)</span><span>− ${fmtBRLInt(descontoCanal)}</span></div>`;
   if (hasManual && Math.round(ajusteManual) !== 0) {
@@ -1811,6 +1867,8 @@ function calculate() {
 
   lastCalc = {
     inStr, outStr, noites, hospedes, qtdCriancas, cabanaSel, canalSel, qtdCabanas, hasPet, isAmigo, hasCafe,
+    hasDecoracao, hasCamaExtra, taxaDecoracao, taxaCamaExtra,
+    orcNome, orcContato, orcValidade,
     totalCafeChegada: Math.round(totalCafeChegada),
     somaDiarias, totalExtras, qtdExtras, taxaLimpeza, taxaPet, desconto, descontoCanal,
     totalRegua: Math.round(totalRegua),
@@ -1829,35 +1887,51 @@ function copyWhatsApp() {
   const criTxt = c.qtdCriancas > 0 ? ` + ${c.qtdCriancas} criança(s) até ${idadeMax} anos (cortesia)` : '';
   const petTxt = c.hasPet ? ' + Pet' : '';
   const modoTxt = calcMode === 'completa' ? ' (Cabana completa até 6 hóspedes)' : '';
+  const saudacao = c.orcNome ? `Olá, *${c.orcNome.split(' ')[0]}*! Tudo bem? 😊` : `*Residencial Pérola do Rosa — Praia do Rosa/SC*`;
   const lines = [
-    `*Residencial Pérola do Rosa — Praia do Rosa/SC*`,
-    `Orçamento de hospedagem${modoTxt}:`,
+    saudacao,
+    `Segue o *orçamento de hospedagem* no *Residencial Pérola do Rosa*${modoTxt}:`,
     ``,
     `• *Check-in:* ${fmtDateBR(c.inStr)} (a partir das 15:00)`,
     `• *Check-out:* ${fmtDateBR(c.outStr)} (até às 12:00 · ${c.noites} ${c.noites === 1 ? 'noite' : 'noites'})`,
     `• *Cabana:* ${c.cabanaSel}`,
-    `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'adulto' : 'adultos'}${criTxt}${petTxt}`,
+    `• *Hóspedes:* ${c.hospedes} ${c.hospedes === 1 ? 'adulto' : 'adultos'}${criTxt}${petTxt}`
+  ];
+  if (c.hasDecoracao) lines.push(`• *Extra:* Decoração romântica (${c.taxaDecoracao > 0 ? fmtBRLInt(c.taxaDecoracao) : 'incluída'})`);
+  if (c.hasCamaExtra) lines.push(`• *Extra:* Cama extra (${c.taxaCamaExtra > 0 ? fmtBRLInt(c.taxaCamaExtra) : 'incluída'})`);
+  lines.push(
     ``,
     `• *Valor total:* ${fmtBRLInt(c.total)}`,
     `• *Média por pessoa:* ${fmtBRLInt(c.porPessoaNoite)}/noite (${fmtBRLInt(c.porPessoaTotal)} no período)`,
     `• *Sinal para reserva (${config.fees.sinalPct}%):* ${fmtBRLInt(c.sinal)}`
-  ];
+  );
   if (c.hasCafe) {
     lines.push(`• *Café da manhã (pago na chegada):* ${c.totalCafeChegada > 0 ? fmtBRLInt(c.totalCafeChegada) : 'Solicitado'}`);
+  }
+  if (c.orcValidade && c.orcValidade !== 'Sem validade definida') {
+    lines.push(``, `_Proposta válida por ${c.orcValidade}. Este orçamento não bloqueia as datas até a confirmação do sinal._`);
   }
   lines.push(``, `Qualquer dúvida estamos à disposição!`);
   const msg = lines.join('\n');
 
-  navigator.clipboard.writeText(msg).then(() => {
-    showToast('Orçamento copiado! Cole no WhatsApp.');
-  }).catch(() => {
-    prompt('Copie o orçamento abaixo:', msg);
-  });
+  const phone = cleanPhoneBR(c.orcContato);
+  if (phone) {
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    showToast('Abrindo WhatsApp com o orçamento pronto!');
+  } else {
+    navigator.clipboard.writeText(msg).then(() => {
+      showToast('Orçamento copiado! Cole no WhatsApp.');
+    }).catch(() => {
+      prompt('Copie o orçamento abaixo:', msg);
+    });
+  }
 }
 
 function fillReservaFromCalc() {
   if (!lastCalc) calculate();
   lastReservaId = genReservaCode();
+  if (lastCalc.orcNome) document.getElementById('resNome').value = lastCalc.orcNome;
+  if (lastCalc.orcContato) document.getElementById('resContato').value = lastCalc.orcContato;
   document.getElementById('resCheckin').value = lastCalc.inStr;
   document.getElementById('resCheckout').value = lastCalc.outStr;
   document.getElementById('resCabana').value = lastCalc.cabanaSel;
@@ -1868,6 +1942,13 @@ function fillReservaFromCalc() {
   document.getElementById('resCafe').value = lastCalc.hasCafe ? 'Sim' : 'Não';
   document.getElementById('resTotal').value = lastCalc.total;
   document.getElementById('resSinal').value = lastCalc.sinal;
+  const extrasObs = [];
+  if (lastCalc.hasDecoracao) extrasObs.push('Decoração romântica');
+  if (lastCalc.hasCamaExtra) extrasObs.push('Cama extra');
+  if (lastCalc.hasCafe) extrasObs.push('Café da manhã (pago na chegada)');
+  if (extrasObs.length) {
+    document.getElementById('resObs').value = 'Extras: ' + extrasObs.join(', ') + '.';
+  }
   switchTab('reserva');
 }
 
@@ -2308,6 +2389,8 @@ function renderConfigUI() {
   document.getElementById('cfgCafe').value = config.fees.cafe ?? 35;
   document.getElementById('cfgDescAirbnb').value = config.fees.descontoAirbnb ?? 0;
   document.getElementById('cfgDescBooking').value = config.fees.descontoBooking ?? 0;
+  document.getElementById('cfgDecoracao').value = config.fees.decoracao ?? 180;
+  document.getElementById('cfgCamaExtra').value = config.fees.camaExtra ?? 80;
 
   const sBody = document.getElementById('cfgSeasonsBody');
   sBody.innerHTML = config.seasons.map((s, idx) => `
@@ -2360,7 +2443,9 @@ function readConfigFromUI() {
     idadeCrianca: Math.max(0, Number(document.getElementById('cfgIdadeCrianca').value ?? 10)),
     cafe: Math.max(0, Number(document.getElementById('cfgCafe').value) || 0),
     descontoAirbnb: Math.max(0, Number(document.getElementById('cfgDescAirbnb').value) || 0),
-    descontoBooking: Math.max(0, Number(document.getElementById('cfgDescBooking').value) || 0)
+    descontoBooking: Math.max(0, Number(document.getElementById('cfgDescBooking').value) || 0),
+    decoracao: Math.max(0, Number(document.getElementById('cfgDecoracao').value) || 0),
+    camaExtra: Math.max(0, Number(document.getElementById('cfgCamaExtra').value) || 0)
   };
   document.querySelectorAll('[data-s]').forEach(el => {
     const idx = Number(el.dataset.s);
@@ -2403,7 +2488,12 @@ async function pullFromSheet() {
       config = {
         ...DEFAULT_CONFIG,
         ...data.config,
-        business: normalizeBusiness(data.config.business),
+        business: normalizeBusiness({ ...config.business, ...(data.config.business || {}) }),
+        fees: {
+          ...DEFAULT_CONFIG.fees,
+          ...(config.fees || {}),
+          ...(data.config.fees || {})
+        },
         scriptUrl: url,
         pin: config.pin || ''
       };
@@ -2573,6 +2663,169 @@ window.reemitirPdfReserva = function(idx) {
   };
   gerarPdfReserva(pdfData);
 };
+
+async function gerarPdfOrcamento() {
+  try {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast('Carregando gerador de PDF... aguarde 2 segundos e clique novamente.');
+      return;
+    }
+    if (!lastCalc) calculate();
+    const c = lastCalc;
+    if (!c || c.noites <= 0) {
+      showToast('Verifique as datas do orçamento.');
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const W = 210, M = 14, CW = W - M * 2;
+    const teal = [15, 118, 110];
+    const navy = [30, 58, 95];
+    const dark = [30, 41, 59];
+    const muted = [100, 116, 139];
+    const grayBg = [241, 245, 249];
+    const borderCol = [203, 213, 225];
+    let y = 12;
+
+    try { doc.addImage(LOGO_PEROLA_DATA_URI, 'PNG', M, y, 18, 18); } catch (e) {}
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(...dark);
+    doc.text('Residencial Pérola do Rosa', M + 22, y + 5.5);
+
+    const biz = normalizeBusiness(config.business);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    doc.setTextColor(...muted);
+    doc.text(biz.endereco, M + 22, y + 10.2);
+    doc.text('@' + biz.instagram + '   ·   WhatsApp: ' + biz.whatsapp, M + 22, y + 14.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...muted);
+    doc.text('ORÇAMENTO / PROPOSTA', W - M, y + 5, { align: 'right' });
+    doc.setFontSize(10.5);
+    doc.setTextColor(...navy);
+    doc.text('Validade: ' + (c.orcValidade || '48 horas'), W - M, y + 11.2, { align: 'right' });
+
+    y += 22;
+    doc.setDrawColor(...teal);
+    doc.setLineWidth(0.7);
+    doc.line(M, y, W - M, y);
+    y += 7;
+
+    doc.setFillColor(...grayBg);
+    doc.setDrawColor(...borderCol);
+    doc.rect(M, y, CW, 7, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...navy);
+    doc.text('DETALHES DA PROPOSTA DE HOSPEDAGEM', M + 3, y + 4.7);
+    y += 12;
+
+    const idadeMax = Number(config.fees.idadeCrianca ?? 10);
+    const linesInfo = [
+      ['Cliente:', c.orcNome || 'Não informado'],
+      ['Check-in:', fmtDateBR(c.inStr) + ' (a partir das 15:00)'],
+      ['Check-out:', fmtDateBR(c.outStr) + ' (até às 12:00 · ' + c.noites + (c.noites === 1 ? ' noite)' : ' noites)')],
+      ['Cabana:', c.cabanaSel],
+      ['Hóspedes:', c.hospedes + ' adulto(s)' + (c.qtdCriancas > 0 ? ' + ' + c.qtdCriancas + ' criança(s) até ' + idadeMax + ' anos (cortesia)' : '') + (c.hasPet ? ' + Pet' : '')]
+    ];
+    doc.setFontSize(9.5);
+    linesInfo.forEach(([k, v]) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...muted);
+      doc.text(k, M + 3, y);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...dark);
+      doc.text(String(v), M + 36, y);
+      y += 6.2;
+    });
+
+    y += 3;
+    doc.setFillColor(...grayBg);
+    doc.rect(M, y, CW, 7, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...navy);
+    doc.text('RESUMO DE VALORES', M + 3, y + 4.7);
+    y += 12;
+
+    const valRows = [['Diárias (' + c.noites + 'x · ' + c.cabanaSel + ')', fmtBRL(c.somaDiarias)]];
+    if (c.qtdExtras > 0) valRows.push(['Hóspedes extras (' + c.qtdExtras + ' × ' + c.noites + ' noites)', fmtBRL(c.totalExtras)]);
+    if (c.taxaLimpeza > 0) valRows.push(['Taxa de limpeza', fmtBRL(c.taxaLimpeza)]);
+    if (c.taxaPet > 0) valRows.push(['Taxa pet', fmtBRL(c.taxaPet)]);
+    if (c.hasDecoracao) valRows.push(['Decoração romântica', fmtBRL(c.taxaDecoracao)]);
+    if (c.hasCamaExtra) valRows.push(['Cama extra', fmtBRL(c.taxaCamaExtra)]);
+    if (c.desconto > 0) valRows.push(['Desconto amigo', '- ' + fmtBRL(c.desconto)]);
+    if (c.descontoCanal > 0) valRows.push(['Desconto canal (' + c.canalSel + ')', '- ' + fmtBRL(c.descontoCanal)]);
+
+    doc.setFontSize(9.2);
+    valRows.forEach(([k, v]) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...dark);
+      doc.text(k, M + 3, y);
+      doc.text(v, W - M - 3, y, { align: 'right' });
+      y += 5.8;
+    });
+
+    y += 2;
+    doc.setFillColor(204, 251, 241);
+    doc.rect(M, y, CW, 16, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...teal);
+    doc.text('TOTAL DA ESTADIA', M + 4, y + 5.5);
+    doc.text('SINAL PARA RESERVA (' + config.fees.sinalPct + '%)', W - M - 4, y + 5.5, { align: 'right' });
+    doc.setFontSize(13.5);
+    doc.text(fmtBRL(c.total), M + 4, y + 12.2);
+    doc.setTextColor(...navy);
+    doc.text(fmtBRL(c.sinal), W - M - 4, y + 12.2, { align: 'right' });
+    y += 22;
+
+    if (c.hasCafe) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.8);
+      doc.setTextColor(146, 64, 14);
+      doc.text('Café da manhã (opcional, pago na chegada): ' + (c.totalCafeChegada > 0 ? fmtBRL(c.totalCafeChegada) : 'Solicitado'), M + 3, y);
+      y += 7;
+    }
+
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8);
+    doc.setTextColor(...muted);
+    const aviso = 'Este orçamento tem validade de ' + (c.orcValidade || '48 horas') + ' e NÃO garante bloqueio das datas até a confirmação do pagamento do sinal. Para reservar, basta nos avisar pelo WhatsApp.';
+    const avLines = doc.splitTextToSize(aviso, CW - 6);
+    doc.text(avLines, M + 3, y);
+
+    const safeName = (c.orcNome || 'Cliente').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Cliente';
+    const fileName = `Orcamento_Perola_${safeName}_${c.inStr}.pdf`;
+    const pdfBlob = doc.output('blob');
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobile && typeof File !== 'undefined' && navigator.canShare) {
+      try {
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+        if (navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({ title: `Orçamento Pérola do Rosa — ${c.orcNome || ''}`, files: [pdfFile] });
+          return;
+        }
+      } catch (e) {}
+    }
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+    showToast('PDF de Orçamento baixado!');
+  } catch (err) {
+    showToast('Erro ao gerar PDF de orçamento.');
+  }
+}
 
 async function gerarPdfReserva(reservaOverride) {
   try {
@@ -3194,7 +3447,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const resetManualAndCalc = () => { manualTotalOverride = null; calculate(); };
-  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'canalCalc', 'chkPet', 'chkAmigo', 'chkCrianca', 'chkCafe', 'qtdCriancas'].forEach(id => {
+  ['checkin', 'checkout', 'hospedes', 'cabanaCalc', 'canalCalc', 'chkPet', 'chkAmigo', 'chkCrianca', 'chkCafe', 'chkDecoracao', 'chkCamaExtra', 'qtdCriancas', 'orcNome', 'orcContato', 'orcValidade'].forEach(id => {
     document.getElementById(id).addEventListener('change', resetManualAndCalc);
     document.getElementById(id).addEventListener('input', resetManualAndCalc);
   });
@@ -3228,6 +3481,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btnCopyWa').addEventListener('click', copyWhatsApp);
+  document.getElementById('btnPdfOrc').addEventListener('click', gerarPdfOrcamento);
   document.getElementById('btnGoReserva').addEventListener('click', fillReservaFromCalc);
   document.getElementById('btnEnviarReserva').addEventListener('click', enviarReserva);
   document.getElementById('btnGerarPdf').addEventListener('click', () => gerarPdfReserva());
