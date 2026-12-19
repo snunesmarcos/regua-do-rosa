@@ -990,7 +990,7 @@
       <div class="breakdown" id="breakdown"></div>
 
       <div class="btn-row">
-        <button class="btn btn-wa" id="btnCopyWa">💬 WhatsApp</button>
+        <button class="btn btn-wa" id="btnCopyWa">📋 Copiar p/ WhatsApp</button>
         <button class="btn btn-pdf" id="btnPdfOrc">📄 PDF Orçamento</button>
       </div>
       <div class="btn-row" style="margin-top:0.55rem;">
@@ -2006,17 +2006,11 @@ function copyWhatsApp() {
   lines.push(``, `Qualquer dúvida estamos à disposição!`);
   const msg = lines.join('\n');
 
-  const phone = cleanPhoneBR(c.orcContato);
-  if (phone) {
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
-    showToast('Abrindo WhatsApp com o orçamento pronto!');
-  } else {
-    navigator.clipboard.writeText(msg).then(() => {
-      showToast('Orçamento copiado! Cole no WhatsApp.');
-    }).catch(() => {
-      prompt('Copie o orçamento abaixo:', msg);
-    });
-  }
+  navigator.clipboard.writeText(msg).then(() => {
+    showToast('Orçamento copiado! Cole no WhatsApp.');
+  }).catch(() => {
+    prompt('Copie o orçamento abaixo:', msg);
+  });
 }
 
 function fillReservaFromCalc() {
@@ -3379,16 +3373,11 @@ window.enviarMsgWhatsApp = function(tipo, idx, isFromToday) {
     ].join('\n');
   }
 
-  const phone = cleanPhoneBR(r.contato);
-  if (phone) {
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
-  } else {
-    navigator.clipboard.writeText(msg).then(() => {
-      showToast('Sem telefone cadastrado — mensagem copiada! Cole no WhatsApp.');
-    }).catch(() => {
-      prompt('Copie a mensagem para o WhatsApp:', msg);
-    });
-  }
+  navigator.clipboard.writeText(msg).then(() => {
+    showToast('Mensagem copiada! Cole no WhatsApp.');
+  }).catch(() => {
+    prompt('Copie a mensagem para o WhatsApp:', msg);
+  });
 };
 
 window.confirmarSinalRapido = async function(idx) {
